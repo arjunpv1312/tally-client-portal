@@ -31,6 +31,7 @@ from tally_sync import (
     build_daybook_request,
     main,
     parse_daybook_xml,
+    parse_daybook_xml_stream,
     run_daemon,
     summarize_vouchers,
 )
@@ -71,6 +72,11 @@ class TallySyncTests(unittest.TestCase):
         self.assertEqual(len(vouchers), 3)
         self.assertEqual(
             {voucher.tally_voucher_id for voucher in vouchers},
+            {"sales-1", "purchase-1", "payment-1"},
+        )
+        streamed = parse_daybook_xml_stream(BytesIO(DAYBOOK_XML))
+        self.assertEqual(
+            {voucher.tally_voucher_id for voucher in streamed},
             {"sales-1", "purchase-1", "payment-1"},
         )
 

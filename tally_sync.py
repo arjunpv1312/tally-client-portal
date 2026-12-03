@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 
 TALLY_URL = "http://127.0.0.1:9000"
@@ -185,10 +185,21 @@ def _tax_amounts(entries: list[dict[str, str]]) -> dict[str, Decimal]:
 def parse_daybook_xml(
     xml_bytes: bytes, expense_ledger_names: set[str] | None = None
 ) -> list[Voucher]:
+    return parse_daybook_xml_stream(
+        io.BytesIO(xml_bytes),
+        expense_ledger_names=expense_ledger_names,
+    )
+
+
+def parse_daybook_xml_stream(
+    xml_stream: BinaryIO,
+    expense_ledger_names: set[str] | None = None,
+) -> list[Voucher]:
+    """Stream a Tally XML export in constant memory while preserving O(N) deduplication."""
     try:
-        parser = ET.iterparse(io.BytesIO(xml_bytes), events=("end",))
-    except ET.ParseError as error:
-        raise SyncError("Tally returned malformed XML.") from error
+        parser = ET.iterparse(xml_stream, events=("end",))
+    except (ET.ParseError, OSError) as error:
+        raise SyncError("Tally returned malformed or unreadable XML.") from error
 
     configured_expenses = {
         name.strip().casefold()

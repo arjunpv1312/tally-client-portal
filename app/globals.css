@@ -93,6 +93,37 @@ body {
   contain-intrinsic-size: auto 3.5rem;
 }
 
+.finora-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(
+    100deg,
+    rgba(15, 23, 42, 0.06) 20%,
+    rgba(229, 195, 101, 0.24) 50%,
+    rgba(15, 23, 42, 0.06) 80%
+  );
+  background-size: 220% 100%;
+  animation: finora-shimmer 1.35s ease-in-out infinite;
+}
+
+.dark .finora-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.025) 20%,
+    rgba(229, 195, 101, 0.14) 50%,
+    rgba(255, 255, 255, 0.025) 80%
+  );
+}
+
+@keyframes finora-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 .finora-noise-surface::after {
   position: absolute;
   z-index: 1;

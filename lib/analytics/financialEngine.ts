@@ -155,10 +155,11 @@ export function calculateFinancialMetrics(
     }
     monthly.set(period, monthlyRow);
 
-    if (type === "sales" || type === "receipt") netInflow += total;
-    if (type === "payment" || type === "purchase" || type === "expense") {
-      netOutflow += type === "purchase" ? purchases : type === "expense" ? expenses : total;
-    }
+    if (type === "sales") netInflow += sales;
+    if (type === "receipt") netInflow += total;
+    if (type === "payment") netOutflow += total;
+    if (type === "purchase") netOutflow += purchases;
+    if (type === "expense") netOutflow += expenses;
 
     const voucherNumber = voucher.voucher_number?.trim();
     if (voucherNumber) {

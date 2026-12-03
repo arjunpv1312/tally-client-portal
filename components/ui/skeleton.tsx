@@ -9,7 +9,7 @@ export function Skeleton({ className = "", style }: SkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-md bg-muted/60 ${className}`}
+      className={`finora-shimmer rounded-md bg-slate-200/70 dark:bg-white/5 ${className}`}
       style={style}
     />
   );
