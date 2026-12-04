@@ -110,6 +110,13 @@ variable.
 - Supabase Postgres Changes subscriptions to refresh client dashboards after
   voucher or summary changes.
 - Idempotent sync upserts using database uniqueness constraints.
+- A company-keyed IndexedDB snapshot cache with logout/idle-timeout purge.
+- Web Worker-backed financial analytics when the browser supports workers,
+  with a synchronous fallback for SSR and restricted environments.
+- Holt linear projections for revenue, expenses, and net cash flow; these are
+  decision-support estimates, not accounting entries or tax advice.
+- Sync-run SHA-256 payload digests, previous-hash links, and gzip for large
+  REST payloads after the corresponding database schema is applied.
 
 Employee work logs record shift sessions and task notes; they are not a
 general-purpose audit trail of administrative or financial changes.
@@ -283,6 +290,38 @@ The worker exports the Day Book from `http://localhost:9000`, validates XML and 
 3. Check that the metric cards, charts, and recent vouchers show the imported data. Summary values depend on the source vouchers and configured expense ledgers.
 4. Keep `/dashboard` open and run the sync again. The dashboard subscribes to Supabase Postgres Changes and refreshes when voucher or summary records change. This requires the Supabase Realtime publication/configuration to include the relevant tables.
 
+### Sync telemetry, local cache, and forecast interpretation
+
+- For each successful batch, the worker hashes a deterministic JSON encoding
+  of sorted `(tally_voucher_id, voucher_date, total_amount)` tuples. The
+  database trigger fills `previous_hash` from the last run with a non-empty
+  payload digest, or `GENESIS` for the first digest in a company's history.
+- Outbound REST batches larger than 2 KiB are gzip-compressed. Smaller payloads
+  are sent uncompressed. `compressed_bytes` records the bytes actually sent in
+  compressed batches; the worker logs the uncompressed and compressed sizes.
+- The daemon polls again after 5 minutes when a sync returns vouchers and
+  returns to its configured idle interval (30 minutes by default) when no
+  vouchers are returned. This is a row-presence heuristic, not a Tally change
+  notification. Graceful shutdown attempts a final sync.
+- A cached dashboard snapshot may render while the current company/date-range
+  query is revalidated. Authentication and company-profile resolution still
+  happen before the snapshot is read. IndexedDB is partitioned by company ID
+  and cleared on logout/idle timeout; it is not encrypted by the app.
+- The analytics worker offloads financial aggregation, anomaly checks, and
+  forecast calculation. Voucher table text filtering and paging still run in
+  the UI thread, and the dashboard currently fetches bounded date-range query
+  results rather than performing cursor-based delta sync.
+- Holt forecasts use the historical voucher sequence with fixed smoothing
+  parameters. The displayed low/high bands are a fixed ±10% range, not a
+  statistically calibrated prediction interval. GST reserve output is an
+  estimate and must be reconciled to source books and applicable filing rules.
+
+Apply the current [`supabase/schema.sql`](./supabase/schema.sql) before relying
+on `sync_runs.payload_hash`, `previous_hash`, or `compressed_bytes`. Verify the
+latest dashboard link in **Ledger Verified • SHA-256**. If the badge reports a
+check issue, confirm the migration is applied and that the preceding run is
+available; do not treat a green badge as a substitute for an independent audit.
+
 Register a daily 3:00 AM Task Scheduler job from PowerShell:
 
 ```powershell
@@ -297,7 +336,9 @@ Never place a service-role key in the script source, browser bundle, or a checke
 
 ### Local tests and mock server
 
-The repository includes Python unit tests for XML parsing, voucher classification, and summary calculations:
+The repository includes Python unit tests for streaming XML parsing,
+tenant-keyed deduplication, retries, gzip, SHA-256 hashing, adaptive polling,
+financial forecasts, and zero-residue verifier behavior:
 
 ```powershell
 py -3 -m unittest discover -s tests -p "test_*.py"
@@ -314,13 +355,13 @@ You do not need Supabase dashboard access to find your company identifier or run
 1. Sign in to your FINORA Admin Portal (for example, `https://your-portal-domain.com/admin`).
 2. Open the **Companies** tab.
 3. Use **Copy ID** beside your company. The full UUID is copied to your clipboard.
-4. Use **Copy Project Config** at the top of the Admin page for the public Supabase URL and the local Tally endpoint.
+4. Use **Copy Integration Endpoint** at the top of the Admin page for the public Supabase project URL. The local Tally URL is `http://127.0.0.1:9000`; the admin portal never displays the service-role secret.
 
 ### Step 2: Configure local sync
 
 1. On the computer that runs TallyPrime, open the FINORA sync project folder.
 2. Double-click `run_sync.bat`. On first launch, it creates `.env` from `.env.example` and opens the file.
-3. Set `SUPABASE_URL` and `TALLY_HOST` from the copied project config.
+3. Set `SUPABASE_URL` to the copied integration endpoint and `TALLY_URL` to `http://127.0.0.1:9000`.
 4. Paste the Company ID into `TALLY_COMPANY_ID`. Existing setups using `TARGET_COMPANY_ID` continue to work.
 5. Enter the exact company name open in TallyPrime as `TALLY_COMPANY_NAME`.
 6. Ask your system administrator to provision `SUPABASE_SERVICE_ROLE_KEY` securely on this computer. Never paste this secret into the Admin Portal, a public issue, or a chat.
@@ -393,7 +434,18 @@ tally-client-portal/
 ├── tally_sync.py                      # TallyPrime XML-to-Supabase worker
 ├── .env.example                       # Safe local sync configuration template
 ├── proxy.ts                            # Route/session proxy
-├── package.json                       # Web scripts and dependencies
+├── types/                              # Shared TypeScript types
+├── package.json                        # Web scripts and dependencies
+├── package-lock.json                   # Locked npm dependency graph
+├── next.config.ts                      # Next.js configuration
+├── tsconfig.json                       # TypeScript configuration
+├── eslint.config.mjs                   # ESLint configuration
+├── APP_SPEC.md                         # Product and design requirements
+├── CONTRIBUTING.md                     # Contribution workflow
+├── SECURITY.md                         # Security reporting guidance
+├── COMPLIANCE.md                       # Compliance boundaries
+├── LICENSE                             # Project license
+├── .gitignore                          # Runtime and secret exclusions
 └── README.md
 ```
 
@@ -412,9 +464,12 @@ be verified in the target Supabase or Vercel project.
       amounts without rewriting every voucher row.
 - [ ] Confirm RLS is enabled for the tables defined in the schema:
       `profiles`, `companies`, `company_employees`, `employee_work_logs`,
-      `vouchers`, `financial_summaries`, and `audit_logs`. The schema creates
+      `vouchers`, `financial_summaries`, `sync_runs`, and `audit_logs`. The schema creates
       voucher summary/audit triggers and backfills existing financial summaries
       from the pre-tax voucher category amounts.
+- [ ] Confirm the deployed schema includes `sync_runs.payload_hash`,
+      `sync_runs.previous_hash`, and `sync_runs.compressed_bytes` before
+      expecting the SHA-256 integrity badge to verify sync history.
 - [ ] Keep `SUPABASE_SERVICE_ROLE_KEY` only in the sync machine's ignored
       `.env` and server-side deployment settings. Never expose it with a
       `NEXT_PUBLIC_` prefix.
@@ -454,6 +509,35 @@ be verified in the target Supabase or Vercel project.
 | Dashboard does not refresh after sync | Realtime is not enabled for one or both reporting tables, or the subscription cannot connect | Ensure `vouchers` and `financial_summaries` are in the Supabase Realtime publication, then check the dashboard's live-update warning. |
 | Employee activity or task logging is unavailable | The latest database schema has not been applied, or employee assignment policies do not permit the operation | Apply the current [`supabase/schema.sql`](./supabase/schema.sql) and verify the employee's company assignment and RLS policies. |
 | GST totals differ from a statutory report | The report sums imported CGST/SGST/IGST values and separates sales from purchases; it does not bucket by statutory tax-rate slabs | Validate Tally's voucher/tax ledger mapping and compare with company books before filing. |
+
+## Engineering and release validation
+
+Install the JavaScript dependencies with `npm ci` and use Python 3.11+ for the
+test environment. The sync worker itself uses Python's standard library.
+
+```powershell
+python -m pytest -q
+npx tsc --noEmit
+npm run lint
+npm run build
+```
+
+The Python suite uses local fixtures and mocks; it does not contact TallyPrime
+or Supabase. [`scripts/verify_pipeline.py`](./scripts/verify_pipeline.py) is a
+separate **live integration test**: it creates synthetic companies, vouchers,
+sync runs, work logs, and audit events, then runs mandatory teardown and checks
+for test-marker residue. Only point it at a disposable/staging Supabase project
+with the current schema applied. The service-role key grants broad access; do
+not use an unreviewed live production project for this test.
+
+```powershell
+python scripts/verify_pipeline.py
+python scripts/verify_pipeline.py --concurrency-test
+```
+
+The concurrency-only option still creates and deletes synthetic companies and
+voucher rows. Confirm the final post-cleanup integrity assertion reports zero
+residue before considering a live verification complete.
 | Windows launcher exits before syncing | Python 3.10+ is missing, `.env.example` is unavailable, or `.env` needs configuration | Read the launcher's displayed error, install Python 3.10+, then configure and save `.env` before running it again. |
 
 ## License

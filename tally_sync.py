@@ -513,7 +513,7 @@ def _supabase_upsert(
         "Content-Type": "application/json",
         "Prefer": "resolution=merge-duplicates,return=minimal",
     }
-    transmitted_bytes = 0
+    compressed_bytes = 0
     for offset in range(0, len(rows), UPSERT_BATCH_SIZE):
         payload = json.dumps(
             rows[offset : offset + UPSERT_BATCH_SIZE],
@@ -529,15 +529,15 @@ def _supabase_upsert(
                 len(compressed),
             )
             payload = compressed
+            compressed_bytes += len(compressed)
             headers["Content-Encoding"] = "gzip"
         else:
             headers.pop("Content-Encoding", None)
-        transmitted_bytes += len(payload)
         request = urllib.request.Request(
             url, data=payload, headers=headers, method="POST"
         )
         _http_request(request, retries, timeout)
-    return transmitted_bytes
+    return compressed_bytes
 
 
 def _voucher_row(company_id: str, voucher: Voucher) -> dict[str, Any]:

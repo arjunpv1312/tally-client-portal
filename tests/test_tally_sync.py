@@ -1,5 +1,5 @@
-import json
 import gzip
+import json
 import os
 import ssl
 import unittest
@@ -104,7 +104,7 @@ class TallySyncTests(unittest.TestCase):
             )
         request = http_request.call_args.args[0]
         self.assertEqual(request.get_header("Content-encoding"), "gzip")
-        self.assertGreater(transmitted, 0)
+        self.assertEqual(transmitted, len(request.data))
 
     def test_streaming_parser_handles_multiple_vouchers(self) -> None:
         vouchers = parse_daybook_xml(DAYBOOK_XML)
