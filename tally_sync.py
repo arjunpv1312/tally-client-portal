@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Synchronize TallyPrime Day Book vouchers into Supabase using the REST API."""
+"""Synchronize TallyPrime Day Book vouchers with Supabase.
+
+The standard-library worker streams XML, deduplicates by tenant and Tally ID,
+and upserts voucher batches and monthly summaries. Run ``python tally_sync.py
+--once`` for a single pass or omit ``--once`` for the adaptive daemon. Local
+configuration is read from the adjacent, git-ignored ``.env`` file.
+"""
 
 from __future__ import annotations
 
