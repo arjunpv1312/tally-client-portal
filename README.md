@@ -203,14 +203,15 @@ npm run build
 
 ### Enable the local XML/HTTP listener
 
-1. Open the target company in TallyPrime and enable its HTTP/XML server in the connectivity settings. Menu labels vary by TallyPrime release.
-2. Set the listener port to **9000**.
-3. On the same machine that will run the sync, confirm TallyPrime is reachable at `http://localhost:9000`.
-4. Ensure the local firewall permits the sync process. Do **not** port-forward this listener or expose it to the public internet.
+1. Open TallyPrime and choose **F1: Help → Settings → Connectivity → Client/Server Configuration**.
+2. Set **Role** to **Both** or **Server** and set **Port** to **9000**.
+3. Save the settings and restart TallyPrime with the company to synchronize open.
+4. From the same computer that runs the sync, confirm the XML/HTTP service is reachable at `http://127.0.0.1:9000`.
+5. Permit the local sync process in the workstation firewall if needed. Do **not** port-forward this listener or expose it to the public internet. Menu labels can vary by TallyPrime release.
 
 ### Find the FINORA company ID
 
-In FINORA, sign in as an administrator and find the company in the **Companies** tab. Use its database UUID as `TALLY_COMPANY_ID`; do not use the company name in that field. The UUID identifies the company row used to associate synced vouchers and summaries.
+In FINORA, sign in as an administrator, open **/admin → Companies**, create the client company with its legal name and GSTIN, then use **Copy ID** on that company's card. Paste the UUID into `TALLY_COMPANY_ID`; do not paste the company name into this field. The exact company name open in TallyPrime is configured separately as `TALLY_COMPANY_NAME`.
 
 ### Configure and run `tally_sync.py`
 
@@ -219,13 +220,13 @@ Create a `.env` file next to `tally_sync.py` from [`.env.example`](./.env.exampl
 ```dotenv
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<server-only-service-role-key>
-TALLY_HOST=http://localhost:9000
+TALLY_URL=http://127.0.0.1:9000
 TALLY_COMPANY_ID=<company-uuid-from-the-FINORA-Companies-tab>
 TALLY_COMPANY_NAME=<exact-company-name-open-in-TallyPrime>
 TALLY_EXPENSE_LEDGER_NAMES=Office Rent,Professional Fees
 ```
 
-The sync worker reads `.env` without requiring an additional Python package; already-set process environment variables take precedence. `TALLY_HOST` defaults to `http://localhost:9000`. Use `TALLY_COMPANY_ID` for the company UUID; the legacy `TARGET_COMPANY_ID` name is accepted as a fallback. If both are set, `TALLY_COMPANY_ID` takes precedence. The worker also requires the exact open Tally company name in `TALLY_COMPANY_NAME`.
+The sync worker reads `.env` without requiring additional Python packages; already-set process environment variables take precedence. Python 3.11 or newer is recommended (the worker currently accepts Python 3.10+). The endpoint setting `TALLY_URL` is supported; existing installations using `TALLY_HOST` remain compatible, and `TALLY_HOST` takes precedence when both are set. Use `TALLY_COMPANY_ID` for the company UUID; legacy `TARGET_COMPANY_ID` remains a fallback. The worker also requires the exact open Tally company name in `TALLY_COMPANY_NAME`.
 
 The service-role key bypasses RLS. Keep it only in the trusted sync computer's ignored `.env` file or another protected secret store; never share it through the Admin UI, commit it, or include it in screenshots or chat. The sync URL must use HTTPS except for local development Supabase.
 

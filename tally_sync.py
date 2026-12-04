@@ -782,6 +782,15 @@ def _validate_tally_url(value: str) -> str:
     raise SyncError("TALLY_HOST must be exactly http://127.0.0.1:9000.")
 
 
+def _tally_url_from_environment() -> str:
+    value = (
+        os.environ.get("TALLY_HOST")
+        or os.environ.get("TALLY_URL")
+        or TALLY_URL
+    )
+    return _validate_tally_url(value.strip())
+
+
 def _load_env_file(path: Path) -> None:
     if not path.exists():
         return
@@ -818,7 +827,7 @@ def validate_configuration() -> None:
     if not supabase_url_setting:
         raise SyncError("Required environment variable SUPABASE_URL is missing.")
     _validate_supabase_url(supabase_url_setting)
-    _validate_tally_url(os.environ.get("TALLY_HOST", TALLY_URL).strip())
+    _tally_url_from_environment()
     _required_environment("SUPABASE_SERVICE_ROLE_KEY")
     company_id = _company_id_from_environment()
     try:
@@ -840,7 +849,7 @@ def run_sync() -> tuple[int, int]:
     if not supabase_url_setting:
         raise SyncError("Required environment variable SUPABASE_URL is missing.")
     supabase_url = _validate_supabase_url(supabase_url_setting)
-    tally_url = _validate_tally_url(os.environ.get("TALLY_HOST", TALLY_URL).strip())
+    tally_url = _tally_url_from_environment()
     service_key = _required_environment("SUPABASE_SERVICE_ROLE_KEY")
     company_id = _company_id_from_environment()
     try:

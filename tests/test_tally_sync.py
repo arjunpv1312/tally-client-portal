@@ -31,6 +31,7 @@ from tally_sync import (
     _voucher_row,
     _validate_supabase_url,
     _validate_tally_url,
+    _tally_url_from_environment,
     build_daybook_request,
     main,
     parse_daybook_xml,
@@ -303,6 +304,23 @@ class TallySyncTests(unittest.TestCase):
         ):
             with self.subTest(url=unsafe_url), self.assertRaises(SyncError):
                 _validate_tally_url(unsafe_url)
+
+    def test_reads_documented_tally_url_setting_with_host_precedence(self) -> None:
+        with patch.dict(
+            os.environ,
+            {"TALLY_URL": "http://localhost:9000"},
+            clear=True,
+        ):
+            self.assertEqual(_tally_url_from_environment(), "http://127.0.0.1:9000")
+        with patch.dict(
+            os.environ,
+            {
+                "TALLY_URL": "http://localhost:9000",
+                "TALLY_HOST": "http://127.0.0.1:9000",
+            },
+            clear=True,
+        ):
+            self.assertEqual(_tally_url_from_environment(), "http://127.0.0.1:9000")
 
     def test_loads_env_file_without_overriding_existing_environment(self) -> None:
         with TemporaryDirectory() as directory:
