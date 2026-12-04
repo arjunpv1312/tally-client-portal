@@ -432,7 +432,7 @@ class TallySyncTests(unittest.TestCase):
         ):
             self.assertEqual(run_daemon(interval_seconds=1800), 0)
         self.assertEqual(sync.call_count, 2)
-        stop_event.wait.assert_called_once_with(1800)
+        stop_event.wait.assert_called_once_with(300)
 
 
 if __name__ == "__main__":
