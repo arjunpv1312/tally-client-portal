@@ -1,11 +1,42 @@
 import subprocess
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from scripts.verify_pipeline import contains_test_marker
+from scripts.verify_pipeline import (
+    VerificationError,
+    assert_zero_test_residue,
+    contains_test_marker,
+)
 
 
 class VerifyPipelineTests(unittest.TestCase):
+    def test_zero_residue_integrity_check_passes_without_live_supabase(self) -> None:
+        with (
+            patch("scripts.verify_pipeline.table_exists", return_value=True),
+            patch("scripts.verify_pipeline.get_rows", return_value=[]),
+        ):
+            residue = assert_zero_test_residue()
+        self.assertTrue(residue)
+        self.assertTrue(all(count == 0 for count in residue.values()))
+
+    def test_zero_residue_integrity_check_rejects_test_company(self) -> None:
+        def rows_for_table(table: str, _query: dict[str, str]) -> list[dict[str, str]]:
+            return (
+                [{"id": "test-company", "name": "__FINORA_E2E_TEST__"}]
+                if table == "companies"
+                else []
+            )
+
+        with (
+            patch("scripts.verify_pipeline.table_exists", return_value=True),
+            patch("scripts.verify_pipeline.get_rows", side_effect=rows_for_table),
+        ):
+            with self.assertRaisesRegex(
+                VerificationError, "Test data residue remains"
+            ):
+                assert_zero_test_residue()
+
     def test_forecasting_and_worker_fallback_are_stable(self) -> None:
         root = Path(__file__).resolve().parent.parent
         script = r"""
