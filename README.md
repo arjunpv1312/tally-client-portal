@@ -33,21 +33,48 @@ The web application includes administrator-managed company and account directori
 sequenceDiagram
     autonumber
     participant Tally as TallyPrime Desktop (Port 9000)
-    participant Worker as Python Sync Worker (tally_sync.py)
-    participant DB as Supabase PostgreSQL (RLS)
-    participant App as Next.js Web App
+    participant Python as Streaming XML Worker (tally_sync.py)
+    participant Supabase as Supabase REST API
+    participant PG as PostgreSQL (RLS + statement triggers)
+    participant Portal as Company-scoped Realtime WebSocket
 
-    Worker->>Tally: Request Day Book XML (HTTP POST)
-    Tally-->>Worker: Voucher and ledger entries
-    Worker->>Worker: Parse XML, classify entries, calculate summaries
-    Worker->>DB: Batch upsert vouchers and summaries (up to 250 rows)
-    Note over Worker,DB: Worker authenticates with a server-only service-role key
-    DB-->>Worker: REST response for voucher and monthly summary upserts
-    App->>DB: Authenticated company-scoped queries
-    DB-->>App: RLS-authorized vouchers and financial summaries
-    DB-->>App: Realtime Postgres Changes notifications
-    App->>DB: Refresh affected dashboard data
+    Python->>Tally: Request Day Book XML
+    Tally-->>Python: Voucher stream
+    Python->>Python: Parse, deduplicate, canonicalize batch
+    Python->>Python: SHA-256 digest + gzip large upserts
+    Python->>Supabase: Tenant-keyed voucher and summary batches
+    Supabase->>PG: Apply upsert
+    PG->>PG: Link sync-run hash and recalculate affected periods
+    PG-->>Supabase: Persisted rows
+    Supabase-->>Python: Upsert response
+    PG-->>Portal: Company-filtered change event
+    Portal->>Supabase: Refresh authorized company data
 ```
+
+The digest and database chain make changes detectable when the stored rows are
+compared. They are **tamper-evident**, not a digital signature or immutable
+ledger: database administrators and service-role credentials remain privileged
+and can alter records. Store and protect those credentials accordingly.
+
+### Local-first browser data flow
+
+```mermaid
+flowchart LR
+    UI[Next.js dashboard UI] --> Vault[Company-keyed IndexedDB vault]
+    Vault -->|Cached snapshot read| UI
+    UI --> Bridge[Promise analytics RPC bridge]
+    Bridge --> Worker[analytics.worker.ts]
+    Worker --> Engine[O(N) financial analytics + forecast]
+    UI -->|Background request| Supabase[Supabase company-scoped query]
+    Supabase -->|Company-scoped query results| UI
+    UI -->|Merge snapshot| Vault
+    Logout[Logout or idle timeout] -->|Purge| Vault
+```
+
+The vault is a tenant-keyed stale-while-revalidate cache. Dashboard screens
+currently refresh their date-range query from Supabase; the vault's cursor field
+is reserved for a future incremental query path and is not yet a server delta
+sync implementation. A browser cache read is not a guaranteed sub-5 ms SLA.
 
 The Tally listener should remain on a trusted local network and must not be
 exposed directly to the public internet. The sync worker uses a service-role
