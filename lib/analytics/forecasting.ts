@@ -1,3 +1,7 @@
+/**
+ * Deterministic Holt linear forecasts and tax/liquidity estimates.
+ * Inputs are voucher snapshots; the module has no browser or network effects.
+ */
 export type ForecastInterval = { low: number; expected: number; high: number };
 export type CashForecast = {
   revenue: Record<30 | 60 | 90, ForecastInterval>;

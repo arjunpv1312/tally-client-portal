@@ -1,3 +1,7 @@
+/**
+ * Pure, tenant-aware financial aggregation and anomaly detection.
+ * Accumulators and company statistics keep the complete calculation O(N).
+ */
 export type FinancialVoucher = {
   id?: string;
   company_id?: string | null;
