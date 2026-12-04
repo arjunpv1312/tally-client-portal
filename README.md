@@ -308,6 +308,21 @@ You do not need Supabase dashboard access to find your company identifier or run
 
 Do not expose TallyPrime's local HTTP listener to the public internet. If the launcher reports an error, ask the administrator to verify the local `.env`, the company UUID, and that TallyPrime is open on the sync computer.
 
+### Silent workstation startup
+
+1. Complete `.env` setup and validate it once with the interactive `run_sync.bat` launcher. Silent startup intentionally does not open an editor or pause for prompts.
+2. Double-click [`run_sync_silent.vbs`](./run_sync_silent.vbs) to start the adaptive daemon in a hidden command window. It invokes `run_sync.bat --silent`.
+3. Diagnostics are appended to `sync_worker.log` beside the launcher. The log is ignored by Git; restrict workstation access because operational errors may contain company context.
+4. For Windows startup, press **Win + R**, enter `shell:startup`, and add a shortcut to `run_sync_silent.vbs`. Start TallyPrime and open the correct company before relying on the worker.
+5. For Task Scheduler, create a task for the same Windows account that runs TallyPrime, trigger it **At log on**, and use `wscript.exe` with the full `run_sync_silent.vbs` path as its argument. Use **Run only when user is logged on** because the local TallyPrime desktop/XML service must be active in that session.
+
+The existing [`scripts/schedule_sync.ps1`](./scripts/schedule_sync.ps1) creates a
+daily one-shot Python task; it is separate from the hidden 30-minute adaptive
+daemon launcher. Do not configure both against the same company unless
+duplicate polling is intended. To stop the hidden daemon, use its process/task
+controls or sign out; the Python daemon performs a final sync on graceful
+shutdown where possible.
+
 ## Repository layout
 
 ```text
