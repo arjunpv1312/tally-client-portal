@@ -312,38 +312,53 @@ Do not expose TallyPrime's local HTTP listener to the public internet. If the la
 
 ```text
 tally-client-portal/
-├── .env.example                      # Safe template for local Tally sync configuration
-├── .github/workflows/ci.yml          # TypeScript, lint, sync tests, and build checks
+├── .github/workflows/
+│   ├── ci.yml                         # TypeScript, lint, Python tests, production build
+│   └── pylint.yml                     # Python lint workflow
 ├── app/
-│   ├── admin/                         # Admin route and loading state
-│   ├── api/admin/                     # Server-side create, delete, and revoke APIs
-│   ├── dashboard/                     # Client financial dashboard and GST report
-│   ├── employee/                      # Employee workspace and task logging UI
+│   ├── admin/page.tsx                 # Company/user administration
+│   ├── api/admin/                     # Authenticated admin APIs
+│   ├── dashboard/page.tsx             # Financial dashboard, charts, forecasts
+│   ├── dashboard/gst/page.tsx         # GST report
+│   ├── employee/page.tsx              # Employee workspace and activity
 │   ├── login/                         # Login and role selection
-│   ├── error.tsx                      # Route error boundary
-│   ├── loading.tsx                    # Root loading skeleton
-│   ├── template.tsx                   # Route transition wrapper
-│   ├── globals.css                    # Global styles and theme variables
-│   └── layout.tsx                     # Root layout, providers, and idle timer
+│   ├── globals.css                    # Theme and shared animations
+│   └── layout.tsx                     # Root providers and idle-session handling
 ├── components/
 │   ├── admin/                         # Admin skeleton and company preview
 │   ├── auth/                          # Idle timer and employee activity tracker
-│   ├── dashboard/                     # Date filters, skeletons, and task modal
-│   ├── navbar/                        # Assigned-company selector
-│   └── ui/                            # Shared skeleton and export controls
-├── lib/                               # Supabase clients, auth, theme, and work logs
-├── proxy.ts                           # Route protection and session handling
-├── public/logo.png                    # FINORA brand asset
-├── scripts/schedule_sync.ps1          # Windows Task Scheduler helper
-├── supabase/
-│   └── schema.sql                     # Tables, relationships, and RLS policies
-├── run_sync.bat                       # Windows one-click sync launcher
-├── tally_sync.py                      # TallyPrime to Supabase sync worker
-├── tests/test_tally_sync.py            # XML parsing and summary tests
-├── types/index.ts                     # Shared TypeScript types
-├── APP_SPEC.md                        # Product requirements and design rules
+│   ├── dashboard/                     # Voucher ledger, filters, metrics, skeletons
+│   ├── navbar/                        # Company selector
+│   └── ui/                            # Network, integrity, motion, and export UI
+├── lib/
+│   ├── analytics/
+│   │   ├── financialEngine.ts         # O(N) aggregations and anomaly flags
+│   │   ├── forecasting.ts             # Deterministic Holt projections
+│   │   └── workerBridge.ts            # Promise-based worker RPC/fallback
+│   ├── cache/localVault.ts            # Company-keyed IndexedDB cache
+│   ├── supabase.ts                    # Browser/server Supabase clients
+│   └── ...                            # Auth, theme, and employee work-log helpers
+├── workers/analytics.worker.ts         # Off-main-thread analytics endpoint
+├── scripts/
+│   ├── schedule_sync.ps1              # Windows Task Scheduler helper
+│   └── verify_pipeline.py             # Live pipeline and cleanup checks
+├── supabase/schema.sql                # Tables, indexes, triggers, and RLS
+├── tests/
+│   ├── test_tally_sync.py             # Sync/parser/transport tests
+│   └── test_verify_pipeline.py        # Analytics and verifier tests
+├── public/                            # FINORA static assets
+├── run_sync.bat                       # Interactive or silent Windows launcher
+├── run_sync_silent.vbs                # Hidden-window daemon launcher
+├── tally_sync.py                      # TallyPrime XML-to-Supabase worker
+├── .env.example                       # Safe local sync configuration template
+├── proxy.ts                            # Route/session proxy
+├── package.json                       # Web scripts and dependencies
 └── README.md
 ```
+
+`...` above indicates grouped files, not a literal tracked file.
+The repository root also contains the Next.js/TypeScript configuration,
+package manifests, and supporting policy documents.
 
 ## Pre-launch verification checklist
 
