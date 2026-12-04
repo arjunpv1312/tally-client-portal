@@ -27,6 +27,27 @@ The web application includes administrator-managed company and account directori
 
 > The portal includes a local `tally_sync.py` worker and schema for vouchers and monthly summaries. Configure the sync environment and apply the updated schema before connecting a live TallyPrime company.
 
+### How to explain FINORA
+
+**Simple version:** FINORA helps an accounting team move a client's TallyPrime
+vouchers into a secure online dashboard. Accountants run a small sync program
+on the computer with TallyPrime. Clients and employees then see only the
+company information their account is allowed to access.
+
+**Technical version:** TallyPrime exposes a local XML/HTTP endpoint. A Python
+worker reads and validates Day Book vouchers, assigns the configured company
+UUID, deduplicates records, and upserts vouchers and monthly totals into
+Supabase PostgreSQL. Statement-level triggers refresh affected monthly
+summaries; Row Level Security enforces tenant access. The Next.js App Router
+application authenticates users, reads company-scoped data, listens for
+filtered Realtime changes, and uses an IndexedDB snapshot. Forecast requests
+run through a Web Worker; the dashboard's main financial aggregation currently
+runs on the UI thread.
+
+**What it is not:** FINORA does not replace TallyPrime or create accounting
+entries. Forecasts are estimates, and dashboard figures must be reconciled to
+the company's source books before statutory or tax decisions.
+
 ## System architecture
 
 ```mermaid
@@ -307,10 +328,11 @@ The worker exports the Day Book from `http://localhost:9000`, validates XML and 
   query is revalidated. Authentication and company-profile resolution still
   happen before the snapshot is read. IndexedDB is partitioned by company ID
   and cleared on logout/idle timeout; it is not encrypted by the app.
-- The analytics worker offloads financial aggregation, anomaly checks, and
-  forecast calculation. Voucher table text filtering and paging still run in
-  the UI thread, and the dashboard currently fetches bounded date-range query
-  results rather than performing cursor-based delta sync.
+- The worker endpoint supports financial aggregation, anomaly checks, and
+  forecast calculation. The dashboard currently offloads forecast calculation;
+  its main financial aggregation, voucher text filtering, and paging still run
+  in the UI thread. Dashboard queries are bounded date-range reads rather than
+  cursor-based delta sync.
 - Holt forecasts use the historical voucher sequence with fixed smoothing
   parameters. The displayed low/high bands are a fixed ±10% range, not a
   statistically calibrated prediction interval. GST reserve output is an
@@ -381,7 +403,13 @@ Do not expose TallyPrime's local HTTP listener to the public internet. If the la
 2. Double-click [`run_sync_silent.vbs`](./run_sync_silent.vbs) to start the adaptive daemon in a hidden command window. It invokes `run_sync.bat --silent`.
 3. Diagnostics are appended to `sync_worker.log` beside the launcher. The log is ignored by Git; restrict workstation access because operational errors may contain company context.
 4. For Windows startup, press **Win + R**, enter `shell:startup`, and add a shortcut to `run_sync_silent.vbs`. Start TallyPrime and open the correct company before relying on the worker.
-5. For Task Scheduler, create a task for the same Windows account that runs TallyPrime, trigger it **At log on**, and use `wscript.exe` with the full `run_sync_silent.vbs` path as its argument. Use **Run only when user is logged on** because the local TallyPrime desktop/XML service must be active in that session.
+5. To register the recommended Task Scheduler task automatically for the current Windows account and repository path, open PowerShell in the project folder and run:
+
+   ```powershell
+   .\scripts\register_silent_sync_task.ps1
+   ```
+
+   It triggers **At log on** and uses an interactive, least-privilege task because TallyPrime's local XML service must run in that user's desktop session. You can also create the same task manually using `wscript.exe` and the full `run_sync_silent.vbs` path.
 
 The existing [`scripts/schedule_sync.ps1`](./scripts/schedule_sync.ps1) creates a
 daily one-shot Python task; it is separate from the hidden 30-minute adaptive
@@ -422,6 +450,7 @@ tally-client-portal/
 │   └── ...                            # Auth, theme, and employee work-log helpers
 ├── workers/analytics.worker.ts         # Off-main-thread analytics endpoint
 ├── scripts/
+│   ├── register_silent_sync_task.ps1  # Register the per-user hidden daemon task
 │   ├── schedule_sync.ps1              # Windows Task Scheduler helper
 │   └── verify_pipeline.py             # Live pipeline and cleanup checks
 ├── supabase/schema.sql                # Tables, indexes, triggers, and RLS

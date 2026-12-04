@@ -32,7 +32,8 @@ echo [2/3] Checking configuration (.env)...
 if not exist ".env" (
     if not exist ".env.example" (
         echo [ERROR] .env.example is missing. Restore it from the project files.
-        pause
+        echo [%date% %time%] ERROR: .env.example is missing.>>"%~dp0sync_worker.log"
+        if "%SILENT%"=="0" pause
         popd
         exit /b 1
     )
