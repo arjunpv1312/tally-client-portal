@@ -1,3 +1,8 @@
+/**
+ * Worker RPC endpoint for expensive voucher analytics.
+ * Requests carry a monotonically assigned ID and operation; each response
+ * returns the same ID with a serializable result.
+ */
 import { calculateFinancialMetrics, type FinancialVoucher } from "../lib/analytics/financialEngine";
 import { calculateForecast, type ForecastVoucher } from "../lib/analytics/forecasting";
 

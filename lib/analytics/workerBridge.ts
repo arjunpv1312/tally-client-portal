@@ -1,3 +1,7 @@
+/**
+ * Promise-based RPC bridge to analytics.worker with a direct calculation
+ * fallback in SSR and environments where Web Workers are unavailable.
+ */
 import { calculateFinancialMetrics, type FinancialVoucher, type FinancialEngineResult } from "./financialEngine";
 import { calculateForecast, type ForecastVoucher, type CashForecast } from "./forecasting";
 
