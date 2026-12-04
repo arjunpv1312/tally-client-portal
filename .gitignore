@@ -32,6 +32,8 @@ Desktop.ini
 *.tmp
 *.bak
 *.orig
+
+# Local Tally worker diagnostics and incremental sync cursor
 *.log
 .sync_state.json
 

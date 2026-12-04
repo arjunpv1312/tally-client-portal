@@ -2,6 +2,9 @@
 setlocal
 title FINORA - Tally Sync Launcher
 pushd "%~dp0"
+set "SILENT=0"
+if /I "%~1"=="--silent" set "SILENT=1"
+echo [%date% %time%] Launcher started.>>"%~dp0sync_worker.log"
 
 echo ============================================================
 echo                 FINORA Tally Sync Engine
@@ -15,7 +18,8 @@ if errorlevel 1 (
     if errorlevel 1 (
         echo [ERROR] Python 3.10 or later was not found.
         echo Install Python and ensure it is available in PATH, then try again.
-        pause
+        echo [%date% %time%] ERROR: Python 3.10 or later was not found.>>"%~dp0sync_worker.log"
+        if "%SILENT%"=="0" pause
         popd
         exit /b 1
     )
@@ -35,17 +39,23 @@ if not exist ".env" (
     copy ".env.example" ".env" >nul
     echo A .env file was created from .env.example.
     echo Update its Supabase settings, Company ID, and Tally company name.
-    notepad ".env"
-    echo Save the file, then run this launcher again.
-    pause
+    echo [%date% %time%] Created .env from .env.example; configuration is required.>>"%~dp0sync_worker.log"
+    if "%SILENT%"=="0" (
+        notepad ".env"
+        echo Save the file, then run this launcher again.
+        pause
+    ) else (
+        echo Silent mode does not open an editor. Configure .env, then run this launcher again.
+    )
     popd
     exit /b 1
 )
-%PYTHON% tally_sync.py --validate-config
+%PYTHON% tally_sync.py --validate-config >>"%~dp0sync_worker.log" 2>&1
 if errorlevel 1 (
     echo.
     echo [ERROR] Configuration validation failed. Update .env and try again.
-    pause
+    echo [%date% %time%] ERROR: Configuration validation failed; see preceding log entries.>>"%~dp0sync_worker.log"
+    if "%SILENT%"=="0" pause
     popd
     exit /b 1
 )
@@ -53,18 +63,20 @@ if errorlevel 1 (
 echo [3/3] Starting Tally sync daemon (30-minute interval)...
 echo Press Ctrl+C to stop the daemon; it will attempt a final sync.
 echo.
-%PYTHON% tally_sync.py
+%PYTHON% tally_sync.py >>"%~dp0sync_worker.log" 2>&1
 if errorlevel 1 (
     echo.
-    echo [ERROR] Sync failed. Read the message above, check .env and TallyPrime,
+    echo [ERROR] Sync failed. Check sync_worker.log, .env, and TallyPrime,
     echo then run this launcher again.
-    pause
+    echo [%date% %time%] ERROR: Sync daemon exited unsuccessfully.>>"%~dp0sync_worker.log"
+    if "%SILENT%"=="0" pause
     popd
     exit /b 1
 )
 
 echo.
 echo Sync finished successfully.
-pause
+echo [%date% %time%] Sync daemon exited successfully.>>"%~dp0sync_worker.log"
+if "%SILENT%"=="0" pause
 popd
 exit /b 0
