@@ -329,6 +329,3 @@ export function calculateFinancialMetrics(
   };
 }
 
-export const computeFinancialAnalytics = calculateFinancialMetrics;
-export const computeFinancialEngine = calculateFinancialMetrics;
-export const financialEngine = calculateFinancialMetrics;

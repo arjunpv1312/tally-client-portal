@@ -15,19 +15,22 @@ type SyncRun = {
 
 export function IntegrityBadge({ runs = [] }: { runs?: SyncRun[] }) {
   const [open, setOpen] = useState(false);
-  const latest = [...runs].sort((left, right) =>
+  const orderedRuns = [...runs].sort((left, right) =>
     String(right.started_at ?? "").localeCompare(String(left.started_at ?? "")),
-  )[0];
+  );
+  const latest = orderedRuns[0];
+  const preceding = orderedRuns[1];
   const hash = latest?.payload_hash?.trim();
   const prefix = hash ? `0x${hash.slice(0, 4)}...${hash.slice(-4)}` : "Awaiting batch";
   const speed = latest?.duration_ms
     ? Math.round(((latest.vouchers_processed ?? 0) * 1000) / latest.duration_ms)
     : 0;
-  const chainVerified = runs.every((run, index, list) => {
-    if (index === 0) return !run.previous_hash || run.previous_hash === "GENESIS";
-    const newer = list[index - 1];
-    return run.previous_hash === newer.payload_hash;
-  });
+  const chainVerified = Boolean(
+    latest?.payload_hash &&
+      (latest.previous_hash === "GENESIS" ||
+        (preceding?.payload_hash &&
+          latest.previous_hash === preceding.payload_hash)),
+  );
 
   return (
     <>
@@ -39,7 +42,11 @@ export function IntegrityBadge({ runs = [] }: { runs?: SyncRun[] }) {
         aria-label="Inspect cryptographic ledger verification"
       >
         <ShieldCheck className="h-3.5 w-3.5" />
-        <span>Ledger Verified • SHA-256</span>
+        <span>
+          {chainVerified
+            ? "Ledger Verified • SHA-256"
+            : "Ledger Check • SHA-256"}
+        </span>
         <span className="hidden font-mono xl:inline">{prefix}</span>
       </motion.button>
       <AnimatePresence>
@@ -63,7 +70,11 @@ export function IntegrityBadge({ runs = [] }: { runs?: SyncRun[] }) {
             >
               <button type="button" onClick={() => setOpen(false)} className="float-right rounded-lg border px-3 py-2 text-sm">Close</button>
               <h2 className="text-lg font-semibold">Ledger Verification</h2>
-              <p className="mt-3 text-sm text-slate-500">{chainVerified ? "SHA-256 chain continuity verified." : "Chain continuity could not be verified."}</p>
+              <p className="mt-3 text-sm text-slate-500">
+                {chainVerified
+                  ? "The latest SHA-256 chain link matches the preceding sync run."
+                  : "The latest SHA-256 chain link could not be verified. Check the sync history and database migration."}
+              </p>
               <dl className="mt-5 space-y-3 text-sm">
                 <div><dt className="text-slate-500">Latest batch</dt><dd className="mt-1 break-all font-mono">{hash ?? "No signed run"}</dd></div>
                 <div><dt className="text-slate-500">Previous link</dt><dd className="mt-1 break-all font-mono">{latest?.previous_hash ?? "GENESIS"}</dd></div>
