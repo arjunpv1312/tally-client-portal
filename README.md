@@ -117,6 +117,32 @@ RLS, CI checks, and governance documents are controls and process evidence, not
 an independent security audit or compliance certification. See
 [`SECURITY.md`](./SECURITY.md) for disclosure guidance and known boundaries.
 
+### Data isolation, cache, and integrity boundaries
+
+- **Tenant isolation:** Voucher, summary, work-log, and sync-run reads are
+  constrained by the active `company_id` and the database RLS policies in
+  [`supabase/schema.sql`](./supabase/schema.sql). Realtime subscriptions use
+  company filters as well. Keep RLS enabled; a UI filter alone is not an
+  authorization boundary.
+- **Batch summaries:** Voucher summary recalculation uses statement-level
+  transition tables. A multi-row insert/update/delete aggregates the affected
+  company-month pairs rather than recalculating once for each row.
+- **Session cleanup:** The client warns after 25 minutes and signs out after
+  30 minutes idle. `IdleTimer` checks activity when a laptop becomes visible,
+  focused, or wakes via browser lifecycle events. Manual and idle sign-out
+  purge the IndexedDB vault. Browser storage is not encrypted by this
+  application; shared workstations still require OS account protections and
+  users must sign out.
+- **Integrity evidence:** `sync_runs` stores batch SHA-256 digests and a
+  previous-hash link, and the dashboard badge checks the latest link against
+  the preceding run. This does not prove that the privileged service-role key
+  or a database administrator could not rewrite the history.
+- **Local-first limits:** The company-keyed vault is a stale-read optimization
+  with an in-memory fallback. It does not make Supabase queries offline-capable
+  or promise a measured sub-5 ms latency. Current dashboard revalidation
+  reloads the active date-range data; incremental `updated_at` cursor sync is
+  not yet wired into those screens.
+
 ## Roles and authorization
 
 | Capability | Admin | Employee | Client company |
@@ -420,9 +446,11 @@ be verified in the target Supabase or Vercel project.
 | Symptom | Likely cause | What to check |
 | --- | --- | --- |
 | Tally connection refused on port `9000` | TallyPrime is closed, its XML/HTTP listener is disabled, or the sync is running on another computer | Open the target company in TallyPrime, enable its listener, and test `http://localhost:9000` from the sync computer. |
+| `42501` / RLS denied | The signed-in role has no policy path for that company, or the client is querying another tenant | Confirm the profile role/company or employee assignment, verify the company UUID, and inspect the relevant RLS policy. Do not solve this by disabling RLS or putting the service key in the browser. |
+| Python not found | Python is not installed, the `py` launcher is missing, or Python is not on `PATH` | Install Python 3.11+ (3.10+ currently supported by the worker), enable the Python launcher/PATH options, open a new terminal, and check `py -3 --version` or `python --version`. |
 | Sync reports missing configuration | `.env` is absent, misspelled, or missing a required value | Create `.env` beside `tally_sync.py` from [`.env.example`](./.env.example). Set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TALLY_COMPANY_NAME`, and `TALLY_COMPANY_ID` (or legacy `TARGET_COMPANY_ID`). |
 | Sync receives an authorization or permission error | The URL/key pair is wrong, the key is not the service-role key, or the request targets the wrong project | Verify the project URL and server-only key in the local `.env`. Never put the service-role key in the browser or a `NEXT_PUBLIC_` variable. |
-| Sync succeeds but the dashboard is empty | The sync company UUID does not match the user's company, no records were returned for the date range, or the account lacks the correct role/assignment | Compare the configured company UUID with the Admin Companies list and the signed-in user's company assignment; inspect the sync's voucher and summary counts. |
+| Empty Dashboard / sync succeeds but no rows appear | The sync company UUID does not match the user's company, no records were returned for the selected date range, or the account lacks the correct role/assignment | Compare `TALLY_COMPANY_ID` with the Admin Companies **Copy ID**, check the signed-in user's company assignment and date filter, then inspect voucher counts in `sync_worker.log` or the interactive output. |
 | Dashboard does not refresh after sync | Realtime is not enabled for one or both reporting tables, or the subscription cannot connect | Ensure `vouchers` and `financial_summaries` are in the Supabase Realtime publication, then check the dashboard's live-update warning. |
 | Employee activity or task logging is unavailable | The latest database schema has not been applied, or employee assignment policies do not permit the operation | Apply the current [`supabase/schema.sql`](./supabase/schema.sql) and verify the employee's company assignment and RLS policies. |
 | GST totals differ from a statutory report | The report sums imported CGST/SGST/IGST values and separates sales from purchases; it does not bucket by statutory tax-rate slabs | Validate Tally's voucher/tax ledger mapping and compare with company books before filing. |
