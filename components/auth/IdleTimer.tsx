@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { getBrowserSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { closeEmployeeWorkLog } from "@/lib/employee-work-logs";
+import { clearLocalVault } from "@/lib/cache/localVault";
 
 const WARNING_AFTER_MS = 25 * 60 * 1000;
 const LOGOUT_AFTER_MS = 30 * 60 * 1000;
@@ -114,6 +115,7 @@ export function IdleTimer() {
       if (loggingOutRef.current) return;
       loggingOutRef.current = true;
       clearTimers();
+      await clearLocalVault();
       try {
         window.localStorage.removeItem(LAST_ACTIVITY_KEY);
       } catch (storageError) {

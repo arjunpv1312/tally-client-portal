@@ -30,7 +30,12 @@ import { NetworkStatusPill } from "@/components/ui/NetworkStatusPill";
 import { NetworkErrorState } from "@/components/ui/NetworkErrorState";
 import { DelayedSkeleton } from "@/components/ui/DelayedSkeleton";
 import { calculateFinancialMetrics } from "@/lib/analytics/financialEngine";
+import { computeForecastWorker } from "@/lib/analytics/workerBridge";
+import type { CashForecast } from "@/lib/analytics/forecasting";
+import { mergeLocalVault, readLocalVault } from "@/lib/cache/localVault";
+import { IntegrityBadge } from "@/components/ui/IntegrityBadge";
 import { getBrowserSupabase, getSupabase } from "@/lib/supabase";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 type SummaryRow = {
   id?: string;
@@ -407,6 +412,14 @@ export default function DashboardPage() {
     "SUBSCRIBED" | "TIMED_OUT" | "CHANNEL_ERROR" | "CONNECTING"
   >("CONNECTING");
   const [fetchLatencyMs, setFetchLatencyMs] = useState(0);
+  const [forecast, setForecast] = useState<CashForecast | null>(null);
+  const [syncRuns, setSyncRuns] = useState<Array<{
+    payload_hash?: string | null;
+    previous_hash?: string | null;
+    vouchers_processed?: number;
+    duration_ms?: number;
+    started_at?: string;
+  }>>([]);
 
   const handleDateRangeChange = useCallback((range: DateRange) => {
     setLoading(true);
@@ -478,6 +491,15 @@ export default function DashboardPage() {
     () => calculateFinancialMetrics(dashboard?.vouchers ?? []),
     [dashboard?.vouchers],
   );
+  useEffect(() => {
+    let cancelled = false;
+    void computeForecastWorker(dashboard?.vouchers ?? []).then((result) => {
+      if (!cancelled) setForecast(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [dashboard?.vouchers]);
   const latest = chartData.at(-1);
   const latestSummary = dashboard?.summaries.at(-1);
   const latestVoucherTimestamp = dashboard?.vouchers
@@ -539,6 +561,29 @@ export default function DashboardPage() {
   useEffect(() => {
     let cancelled = false;
     const startedAt = performance.now();
+    void (async () => {
+      const supabase = getSupabase();
+      const { data: userData } = await supabase.auth.getUser();
+      if (cancelled || !userData.user) return;
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("company_id, full_name")
+        .eq("id", userData.user.id)
+        .maybeSingle();
+      if (cancelled || !profile?.company_id) return;
+      const cached = await readLocalVault<VoucherRow & SummaryRow & Record<string, unknown>>(profile.company_id);
+      if (cancelled || !cached) return;
+      setDashboard((current) => current ?? {
+        companyId: profile.company_id!,
+        companyName: "Cached company",
+        profileName: profile.full_name,
+        summaries: (cached.financial_summaries as (SummaryRow & { period_start: string })[]) ?? [],
+        vouchers: (cached.vouchers as VoucherRow[]) ?? [],
+        summaryWarning: null,
+        voucherWarning: null,
+      });
+      setSyncRuns((cached.sync_runs as typeof syncRuns) ?? []);
+    })();
     void fetchDashboardData(dateRange.startDate, dateRange.endDate)
       .then((data) => {
         if (!cancelled) {
@@ -546,6 +591,21 @@ export default function DashboardPage() {
             Math.round(performance.now() - startedAt),
           );
           setDashboard(data);
+          void mergeLocalVault<VoucherRow>(data.companyId, "vouchers", data.vouchers);
+          void mergeLocalVault<SummaryRow & { period_start: string }>(
+            data.companyId,
+            "financial_summaries",
+            data.summaries,
+          );
+          void getSupabase()
+            .from("sync_runs")
+            .select("id,payload_hash,previous_hash,vouchers_processed,duration_ms,started_at")
+            .eq("company_id", data.companyId)
+            .order("started_at", { ascending: false })
+            .limit(20)
+            .then(({ data: runs }) => {
+              if (!cancelled && runs) setSyncRuns(runs);
+            });
         }
       })
       .catch((loadError: unknown) => {
@@ -640,17 +700,20 @@ export default function DashboardPage() {
             { label: "GST Reports", href: "/dashboard/gst" },
           ]}
           statusControl={
-            <NetworkStatusPill
-              lastSyncedAt={
-                latestSummary?.last_synced_at ??
-                latestSummary?.updated_at ??
-                null
-              }
-              voucherCount={dashboard?.vouchers.length ?? 0}
-              realtimeStatus={realtimeStatus}
-              fetchLatencyMs={fetchLatencyMs}
-              syncing={loading}
-            />
+            <div className="flex items-center gap-2">
+              <NetworkStatusPill
+                lastSyncedAt={
+                  latestSummary?.last_synced_at ??
+                  latestSummary?.updated_at ??
+                  null
+                }
+                voucherCount={dashboard?.vouchers.length ?? 0}
+                realtimeStatus={realtimeStatus}
+                fetchLatencyMs={fetchLatencyMs}
+                syncing={loading}
+              />
+              <IntegrityBadge runs={syncRuns} />
+            </div>
           }
         />
         <motion.main
@@ -734,6 +797,40 @@ export default function DashboardPage() {
                 </section>
               ) : null}
 
+              {forecast ? (
+                <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-sm dark:border-finora-gold/20 dark:bg-finora-surface/70 sm:p-6">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-semibold text-slate-900 dark:text-[#F8F4E8]">
+                        30 / 60 / 90-Day Cash &amp; Tax Forecast
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        Deterministic Holt trend with 10% confidence bands
+                      </p>
+                    </div>
+                    <p className="rounded-full border border-finora-gold/25 bg-finora-gold/10 px-3 py-1 text-xs font-medium text-finora-gold-dark dark:text-finora-gold">
+                      GST reserve {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(forecast.gstNetLiabilityReserve.expected)}
+                    </p>
+                  </div>
+                  <div className="mt-4 h-72">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={[
+                        { period: "30 days", Revenue: forecast.revenue[30].expected, Expenses: forecast.expenses[30].expected, Net: forecast.netCashRunway[30].expected },
+                        { period: "60 days", Revenue: forecast.revenue[60].expected, Expenses: forecast.expenses[60].expected, Net: forecast.netCashRunway[60].expected },
+                        { period: "90 days", Revenue: forecast.revenue[90].expected, Expenses: forecast.expenses[90].expected, Net: forecast.netCashRunway[90].expected },
+                      ]}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                        <XAxis dataKey="period" tick={{ fill: "var(--foreground)", fontSize: 12 }} />
+                        <YAxis tick={{ fill: "var(--foreground)", fontSize: 12 }} />
+                        <Tooltip />
+                        <Line type="monotone" dataKey="Revenue" stroke="#E5C365" strokeDasharray="6 4" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="Expenses" stroke="#9E7C28" strokeDasharray="6 4" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="Net" stroke="#10B981" strokeWidth={2} dot={false} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </section>
+              ) : null}
               {lastSyncedAt ? (
                 <p className="text-right text-xs text-slate-500 dark:text-slate-400">
                   Last synced{" "}

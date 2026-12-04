@@ -693,6 +693,54 @@ def main(argv: list[str] | None = None) -> int:
             prefer="return=representation",
         )
 
+        if table_exists("sync_runs"):
+            first_hash = "a" * 64
+            second_hash = "b" * 64
+            rest_request(
+                "POST",
+                "/rest/v1/sync_runs",
+                payload={
+                    "company_id": company_id,
+                    "worker_id": f"{TEST_MARKER}-hash-worker",
+                    "status": "success",
+                    "vouchers_processed": 3,
+                    "duration_ms": 25,
+                    "payload_hash": first_hash,
+                },
+                prefer="return=representation",
+            )
+            rest_request(
+                "POST",
+                "/rest/v1/sync_runs",
+                payload={
+                    "company_id": company_id,
+                    "worker_id": f"{TEST_MARKER}-hash-worker",
+                    "status": "success",
+                    "vouchers_processed": 1,
+                    "duration_ms": 10,
+                    "payload_hash": second_hash,
+                },
+                prefer="return=representation",
+            )
+            runs = get_rows(
+                "sync_runs",
+                {
+                    "select": "payload_hash,previous_hash",
+                    "company_id": f"eq.{company_id}",
+                    "order": "started_at.desc",
+                    "limit": "10",
+                },
+            )
+            linked = any(
+                run.get("payload_hash") == second_hash
+                and run.get("previous_hash") == first_hash
+                for run in runs
+            )
+            if not linked:
+                raise VerificationError(
+                    "sync_runs SHA-256 chain linkage did not persist."
+                )
+
         employee_id, work_log_id = create_employee_profile_and_work_log(
             company_id,
             created_auth_user_ids,

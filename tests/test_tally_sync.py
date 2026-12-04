@@ -1,4 +1,5 @@
 import json
+import gzip
 import os
 import ssl
 import unittest
@@ -24,6 +25,8 @@ from tally_sync import (
     _company_id_from_environment,
     _deduplicate_vouchers,
     _deduplicate_voucher_rows,
+    _batch_payload_hash,
+    _adaptive_poll_interval,
     _retry_delay,
     _voucher_row,
     _validate_supabase_url,
@@ -67,6 +70,41 @@ DAYBOOK_XML = b"""<?xml version="1.0"?>
 
 
 class TallySyncTests(unittest.TestCase):
+    def test_batch_payload_hash_is_deterministic_and_signed(self) -> None:
+        rows = [
+            {"tally_voucher_id": "b", "voucher_date": "2026-10-02", "total_amount": "20"},
+            {"tally_voucher_id": "a", "voucher_date": "2026-10-01", "total_amount": "10"},
+        ]
+        reversed_rows = list(reversed(rows))
+        first = _batch_payload_hash(rows)
+        second = _batch_payload_hash(reversed_rows)
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), 64)
+        int(first, 16)
+
+    def test_adaptive_polling_bursts_then_returns_to_idle(self) -> None:
+        self.assertEqual(_adaptive_poll_interval(3, 1800), 300)
+        self.assertEqual(_adaptive_poll_interval(0, 1800), 1800)
+
+    def test_supabase_upsert_gzips_large_payloads(self) -> None:
+        rows = [
+            {"company_id": "company-1", "narration": "x" * 3000}
+            for _ in range(2)
+        ]
+        with patch("tally_sync._http_request", return_value=b"") as http_request:
+            transmitted = _supabase_upsert(
+                "https://project.example",
+                "service-key",
+                "vouchers",
+                "company_id,tally_voucher_id",
+                rows,
+                0,
+                1,
+            )
+        request = http_request.call_args.args[0]
+        self.assertEqual(request.get_header("Content-encoding"), "gzip")
+        self.assertGreater(transmitted, 0)
+
     def test_streaming_parser_handles_multiple_vouchers(self) -> None:
         vouchers = parse_daybook_xml(DAYBOOK_XML)
         self.assertEqual(len(vouchers), 3)

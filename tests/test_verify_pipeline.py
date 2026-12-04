@@ -6,6 +6,36 @@ from scripts.verify_pipeline import contains_test_marker
 
 
 class VerifyPipelineTests(unittest.TestCase):
+    def test_forecasting_and_worker_fallback_are_stable(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        script = r"""
+const fs = require("fs");
+const path = require("path");
+const ts = require(path.join(process.cwd(), "node_modules/typescript"));
+const sourcePath = path.join(process.cwd(), "lib/analytics/forecasting.ts");
+const source = fs.readFileSync(sourcePath, "utf8");
+const output = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+}).outputText;
+const Module = require("module");
+const mod = new Module(sourcePath, module);
+mod.paths = Module._nodeModulePaths(process.cwd());
+mod._compile(output, sourcePath + ".js");
+const calculate = mod.exports.calculateForecast;
+const vouchers = [
+  {voucher_type:"sales", voucher_date:"2026-11-01", total_amount:100, sales_amount:100, cgst_amount:9},
+  {voucher_type:"sales", voucher_date:"2026-11-15", total_amount:120, sales_amount:120, cgst_amount:10},
+  {voucher_type:"purchase", voucher_date:"2026-11-10", total_amount:60, purchase_amount:60, cgst_amount:5},
+];
+const first = calculate(vouchers);
+const second = calculate(vouchers);
+if (JSON.stringify(first) !== JSON.stringify(second)) throw new Error("forecast is not deterministic");
+if (!(first.revenue[30].expected >= 0 && first.expenses[30].expected >= 0)) throw new Error("invalid forecast");
+console.log(JSON.stringify(first));
+"""
+        completed = subprocess.run(["node", "-e", script], cwd=root, capture_output=True, text=True)
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+
     def test_financial_engine_calculates_working_capital_and_flags(self) -> None:
         root = Path(__file__).resolve().parent.parent
         script = r"""

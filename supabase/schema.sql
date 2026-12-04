@@ -85,6 +85,39 @@ create table if not exists public.sync_runs (
   completed_at timestamptz
 );
 
+alter table public.sync_runs
+  add column if not exists payload_hash text,
+  add column if not exists previous_hash text,
+  add column if not exists compressed_bytes int not null default 0;
+
+create or replace function public.set_sync_run_hash_chain()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  latest_hash text;
+begin
+  select payload_hash
+    into latest_hash
+  from public.sync_runs
+  where company_id = new.company_id
+    and payload_hash is not null
+    and payload_hash <> ''
+  order by started_at desc, id desc
+  limit 1;
+
+  new.previous_hash := coalesce(latest_hash, 'GENESIS');
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_sync_run_hash_chain on public.sync_runs;
+create trigger trg_sync_run_hash_chain
+before insert on public.sync_runs
+for each row execute function public.set_sync_run_hash_chain();
+
 create index if not exists sync_runs_company_started_idx
   on public.sync_runs (company_id, started_at desc);
 
@@ -165,6 +198,8 @@ create index if not exists vouchers_company_date_type_idx
   on public.vouchers (company_id, voucher_date desc, voucher_type);
 create index if not exists vouchers_company_number_idx
   on public.vouchers (company_id, voucher_number);
+create index if not exists vouchers_company_updated_idx
+  on public.vouchers (company_id, updated_at desc);
 
 create index if not exists financial_summaries_company_period_idx
   on public.financial_summaries (company_id, period_start);

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import atexit
+import gzip
 import hashlib
 import io
 import json
@@ -380,10 +381,32 @@ def _deduplicate_voucher_rows(
     return list(deduplicated.values())
 
 
+def _batch_payload_hash(vouchers: list[dict[str, Any]]) -> str:
+    tuples = []
+    for voucher in vouchers:
+        tuples.append(
+            (
+                str(voucher.get("tally_voucher_id", "")),
+                str(voucher.get("voucher_date", "")),
+                str(voucher.get("total_amount", "0")),
+            )
+        )
+    canonical = json.dumps(
+        sorted(tuples),
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
 def _retry_delay(attempt: int) -> None:
     base = 0.5
     delay = base * (2**attempt) + random.uniform(0, 0.5)
     time.sleep(min(delay, 30))
+
+
+def _adaptive_poll_interval(vouchers_processed: int, idle_interval: int) -> int:
+    return 300 if vouchers_processed > 0 else idle_interval
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -473,9 +496,9 @@ def _supabase_upsert(
     rows: list[dict[str, Any]],
     retries: int,
     timeout: int,
-) -> None:
+) -> int:
     if not rows:
-        return
+        return 0
     encoded_conflict = urllib.parse.quote(conflict_columns, safe="")
     url = f"{supabase_url.rstrip('/')}/rest/v1/{table}?on_conflict={encoded_conflict}"
     headers = {
@@ -484,15 +507,31 @@ def _supabase_upsert(
         "Content-Type": "application/json",
         "Prefer": "resolution=merge-duplicates,return=minimal",
     }
+    transmitted_bytes = 0
     for offset in range(0, len(rows), UPSERT_BATCH_SIZE):
         payload = json.dumps(
             rows[offset : offset + UPSERT_BATCH_SIZE],
             separators=(",", ":"),
         ).encode("utf-8")
+        if len(payload) > 2048:
+            compressed = gzip.compress(payload, compresslevel=6)
+            ratio = int((1 - len(compressed) / len(payload)) * 100)
+            logger.info(
+                "[INFO] Compressed payload %d%% (%d -> %d bytes)",
+                ratio,
+                len(payload),
+                len(compressed),
+            )
+            payload = compressed
+            headers["Content-Encoding"] = "gzip"
+        else:
+            headers.pop("Content-Encoding", None)
+        transmitted_bytes += len(payload)
         request = urllib.request.Request(
             url, data=payload, headers=headers, method="POST"
         )
         _http_request(request, retries, timeout)
+    return transmitted_bytes
 
 
 def _voucher_row(company_id: str, voucher: Voucher) -> dict[str, Any]:
@@ -603,6 +642,8 @@ def _complete_sync_run(
     vouchers_processed: int,
     duration_ms: int,
     error_message: str | None,
+    payload_hash: str = "",
+    compressed_bytes: int = 0,
     retries: int,
     timeout: int,
 ) -> None:
@@ -613,6 +654,8 @@ def _complete_sync_run(
             "status": status,
             "vouchers_processed": vouchers_processed,
             "duration_ms": max(duration_ms, 0),
+            "payload_hash": payload_hash,
+            "compressed_bytes": max(compressed_bytes, 0),
             "error_message": error_message,
             "completed_at": datetime.now().astimezone().isoformat(),
         },
@@ -862,7 +905,8 @@ def run_sync() -> tuple[int, int]:
             _voucher_row(company_id, voucher) for voucher in vouchers
         ]
         voucher_rows = _deduplicate_voucher_rows(company_id, voucher_rows)
-        _supabase_upsert(
+        payload_hash = _batch_payload_hash(voucher_rows)
+        compressed_bytes = _supabase_upsert(
             supabase_url,
             service_key,
             "vouchers",
@@ -875,7 +919,7 @@ def run_sync() -> tuple[int, int]:
             _summary_row(company_id, summary, synced_at)
             for summary in summaries
         ]
-        _supabase_upsert(
+        compressed_bytes += _supabase_upsert(
             supabase_url,
             service_key,
             "financial_summaries",
@@ -894,6 +938,8 @@ def run_sync() -> tuple[int, int]:
             vouchers_processed=len(voucher_rows),
             duration_ms=duration_ms,
             error_message=None,
+            payload_hash=payload_hash,
+            compressed_bytes=compressed_bytes,
             retries=retries,
             timeout=timeout,
         )
@@ -1021,6 +1067,7 @@ def run_daemon(interval_seconds: int = SYNC_INTERVAL_SECONDS) -> int:
             interval_seconds,
         )
         while not stop_event.is_set():
+            next_interval = interval_seconds
             try:
                 voucher_count, summary_count = run_sync()
                 logger.log(
@@ -1029,12 +1076,13 @@ def run_daemon(interval_seconds: int = SYNC_INTERVAL_SECONDS) -> int:
                     voucher_count,
                     summary_count,
                 )
+                next_interval = _adaptive_poll_interval(voucher_count, interval_seconds)
             except SyncError as error:
                 logger.error("Scheduled sync failed: %s", error)
             except Exception:
                 logger.exception("Unexpected error during scheduled sync.")
 
-            if not stop_event.wait(interval_seconds):
+            if not stop_event.wait(next_interval):
                 continue
             break
     except KeyboardInterrupt:

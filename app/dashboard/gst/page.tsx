@@ -15,6 +15,7 @@ import { NetworkStatusPill } from "@/components/ui/NetworkStatusPill";
 import { NetworkErrorState } from "@/components/ui/NetworkErrorState";
 import { DelayedSkeleton } from "@/components/ui/DelayedSkeleton";
 import { getSupabase } from "@/lib/supabase";
+import { mergeLocalVault, readLocalVault } from "@/lib/cache/localVault";
 
 type GstVoucher = {
   id: string;
@@ -89,6 +90,36 @@ export default function GstReportPage() {
           throw new Error("No client company is linked to this account.");
         }
 
+        const cached = await readLocalVault<GstVoucher>(profile.company_id);
+        if (!cancelled && cached?.vouchers.length) {
+          const grouped = new Map<string, MonthTotals>();
+          for (const voucher of cached.vouchers as GstVoucher[]) {
+            if (!voucher.voucher_date) continue;
+            const month = voucher.voucher_date.slice(0, 7);
+            const current = grouped.get(month) ?? {
+              month,
+              outputCgst: 0,
+              outputSgst: 0,
+              outputIgst: 0,
+              inputCgst: 0,
+              inputSgst: 0,
+              inputIgst: 0,
+            };
+            if (voucher.voucher_type === "sales") {
+              current.outputCgst += numericValue(voucher.cgst_amount);
+              current.outputSgst += numericValue(voucher.sgst_amount);
+              current.outputIgst += numericValue(voucher.igst_amount);
+            } else if (voucher.voucher_type === "purchase") {
+              current.inputCgst += numericValue(voucher.cgst_amount);
+              current.inputSgst += numericValue(voucher.sgst_amount);
+              current.inputIgst += numericValue(voucher.igst_amount);
+            }
+            grouped.set(month, current);
+          }
+          setMonths([...grouped.values()]);
+          setVoucherCount(cached.vouchers.length);
+        }
+
         const { data, error: voucherError } = await supabase
           .from("vouchers")
           .select(
@@ -101,6 +132,7 @@ export default function GstReportPage() {
           .limit(5000)
           .returns<GstVoucher[]>();
         if (voucherError) throw new Error(voucherError.message);
+        if (data) await mergeLocalVault<GstVoucher>(profile.company_id, "vouchers", data);
 
         const grouped = new Map<string, MonthTotals>();
         for (const voucher of data ?? []) {

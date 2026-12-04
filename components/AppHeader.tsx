@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -55,6 +55,7 @@ export function AppHeader({
   onCommandCompanySelect,
 }: AppHeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
 
   function selectItem(item: HeaderNavItem) {
@@ -66,6 +67,9 @@ export function AppHeader({
     return activeNavItem
       ? activeNavItem === item.label
       : item.href === pathname;
+  }
+  function prefetchItem(item: HeaderNavItem) {
+    if (item.href) router.prefetch(item.href);
   }
 
   const linkClass = (active: boolean) =>
@@ -113,6 +117,8 @@ export function AppHeader({
             <Link
               key={item.label}
               href={item.href}
+              onMouseEnter={() => prefetchItem(item)}
+              onFocus={() => prefetchItem(item)}
               aria-current={itemIsActive(item) ? "page" : undefined}
               className={linkClass(itemIsActive(item))}
             >
@@ -130,6 +136,8 @@ export function AppHeader({
               key={item.label}
               type="button"
               onClick={() => selectItem(item)}
+              onMouseEnter={() => prefetchItem(item)}
+              onFocus={() => prefetchItem(item)}
               aria-current={itemIsActive(item) ? "page" : undefined}
               className={linkClass(itemIsActive(item))}
             >

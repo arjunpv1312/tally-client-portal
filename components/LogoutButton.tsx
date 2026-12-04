@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
+import { clearLocalVault } from "@/lib/cache/localVault";
 
 export function LogoutButton({
   onBeforeLogout,
@@ -23,6 +24,7 @@ export function LogoutButton({
         error instanceof Error ? `Logout failed: ${error.message}` : "Logout failed. Please try again.",
       );
     } finally {
+      await clearLocalVault();
       router.push("/login");
       router.refresh();
     }

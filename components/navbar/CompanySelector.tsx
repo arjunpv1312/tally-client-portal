@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { readLocalVault } from "@/lib/cache/localVault";
 
 export type SelectableCompany = {
   id: string;
@@ -35,6 +36,8 @@ export function CompanySelector({
             role="radio"
             aria-checked={active}
             onClick={() => onChange(company.id)}
+            onMouseEnter={() => void readLocalVault(company.id)}
+            onFocus={() => void readLocalVault(company.id)}
             className={`relative min-h-9 shrink-0 rounded-lg px-3 text-xs font-medium transition ${
               active
                 ? "text-slate-950"
