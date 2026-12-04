@@ -1,3 +1,8 @@
+/**
+ * Tenant-partitioned local cache for read-through dashboard snapshots.
+ * IndexedDB persists company-keyed records; memory keeps SSR and restricted
+ * browser contexts usable. Call clearLocalVault on sign-out.
+ */
 export type VaultSnapshot<T = unknown> = {
   vouchers: T[];
   financial_summaries: T[];
