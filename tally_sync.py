@@ -388,17 +388,24 @@ def _deduplicate_voucher_rows(
 
 
 def _batch_payload_hash(vouchers: list[dict[str, Any]]) -> str:
-    tuples = []
+    volatile_fields = {"id", "created_at", "updated_at"}
+    canonical_rows: list[str] = []
     for voucher in vouchers:
-        tuples.append(
-            (
-                str(voucher.get("tally_voucher_id", "")),
-                str(voucher.get("voucher_date", "")),
-                str(voucher.get("total_amount", "0")),
+        canonical_row = {
+            key: value
+            for key, value in voucher.items()
+            if key not in volatile_fields
+        }
+        canonical_rows.append(
+            json.dumps(
+                canonical_row,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
             )
         )
     canonical = json.dumps(
-        sorted(tuples),
+        sorted(canonical_rows),
         ensure_ascii=False,
         separators=(",", ":"),
     ).encode("utf-8")

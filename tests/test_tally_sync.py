@@ -73,8 +73,20 @@ DAYBOOK_XML = b"""<?xml version="1.0"?>
 class TallySyncTests(unittest.TestCase):
     def test_batch_payload_hash_is_deterministic_and_signed(self) -> None:
         rows = [
-            {"tally_voucher_id": "b", "voucher_date": "2026-10-02", "total_amount": "20"},
-            {"tally_voucher_id": "a", "voucher_date": "2026-10-01", "total_amount": "10"},
+            {
+                "tally_voucher_id": "b",
+                "voucher_date": "2026-10-02",
+                "total_amount": "20",
+                "party_name": "Client B",
+                "raw_ledger_entries": [{"ledger_name": "Sales", "amount": "-20"}],
+            },
+            {
+                "tally_voucher_id": "a",
+                "voucher_date": "2026-10-01",
+                "total_amount": "10",
+                "party_name": "Client A",
+                "raw_ledger_entries": [{"ledger_name": "Sales", "amount": "-10"}],
+            },
         ]
         reversed_rows = list(reversed(rows))
         first = _batch_payload_hash(rows)
@@ -82,6 +94,28 @@ class TallySyncTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(len(first), 64)
         int(first, 16)
+
+    def test_batch_payload_hash_detects_business_field_changes(self) -> None:
+        row = {
+            "tally_voucher_id": "sales-1",
+            "voucher_date": "2026-10-15",
+            "party_name": "Client A",
+            "narration": "Original narration",
+            "total_amount": "118",
+            "cgst_amount": "9",
+            "sgst_amount": "9",
+            "raw_ledger_entries": [{"ledger_name": "Sales", "amount": "-100"}],
+        }
+        original = _batch_payload_hash([row])
+        changed = dict(row, narration="Changed narration")
+        changed_party = dict(row, party_name="Client B")
+        changed_tax = dict(row, cgst_amount="10")
+        metadata_only = dict(row, updated_at="2026-12-10T18:57:01+05:30")
+
+        self.assertNotEqual(original, _batch_payload_hash([changed]))
+        self.assertNotEqual(original, _batch_payload_hash([changed_party]))
+        self.assertNotEqual(original, _batch_payload_hash([changed_tax]))
+        self.assertEqual(original, _batch_payload_hash([metadata_only]))
 
     def test_adaptive_polling_bursts_then_returns_to_idle(self) -> None:
         self.assertEqual(_adaptive_poll_interval(3, 1800), 300)
