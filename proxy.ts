@@ -4,6 +4,7 @@ import {
   isPathAllowedForRole,
   redirectPathForRole,
 } from "@/lib/auth-redirect";
+import type { UserRole } from "@/types";
 
 function isUserRole(role: unknown): role is UserRole {
   return role === "admin" || role === "employee" || role === "company";
@@ -65,15 +66,16 @@ export async function proxy(request: NextRequest) {
       .eq("id", userData.user.id)
       .maybeSingle();
 
-    if (profileError || !isUserRole(profile?.role)) {
+    const role = profile?.role;
+    if (profileError || !isUserRole(role)) {
       return redirectWithCookies(request, response, "/login");
     }
 
-    if (!isPathAllowedForRole(request.nextUrl.pathname, profile.role)) {
+    if (!isPathAllowedForRole(request.nextUrl.pathname, role)) {
       return redirectWithCookies(
         request,
         response,
-        redirectPathForRole(profile.role),
+        redirectPathForRole(role),
       );
     }
     return response;
