@@ -15,3 +15,8 @@ export function redirectPathForRole(role: UserRole): string {
       return "/dashboard";
   }
 }
+
+export function isPathAllowedForRole(pathname: string, role: UserRole): boolean {
+  const allowedPath = redirectPathForRole(role);
+  return pathname === allowedPath || pathname.startsWith(`${allowedPath}/`);
+}

@@ -1,12 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import type { UserRole } from "@/types";
-
-const protectedRoutes: Record<UserRole, string> = {
-  admin: "/admin",
-  employee: "/employee",
-  company: "/dashboard",
-};
+import {
+  isPathAllowedForRole,
+  redirectPathForRole,
+} from "@/lib/auth-redirect";
 
 function isUserRole(role: unknown): role is UserRole {
   return role === "admin" || role === "employee" || role === "company";
@@ -72,12 +69,12 @@ export async function proxy(request: NextRequest) {
       return redirectWithCookies(request, response, "/login");
     }
 
-    const allowedPath = protectedRoutes[profile.role];
-    if (
-      request.nextUrl.pathname !== allowedPath &&
-      !request.nextUrl.pathname.startsWith(`${allowedPath}/`)
-    ) {
-      return redirectWithCookies(request, response, allowedPath);
+    if (!isPathAllowedForRole(request.nextUrl.pathname, profile.role)) {
+      return redirectWithCookies(
+        request,
+        response,
+        redirectPathForRole(profile.role),
+      );
     }
     return response;
   } catch {

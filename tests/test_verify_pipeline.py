@@ -11,6 +11,100 @@ from scripts.verify_pipeline import (
 
 
 class VerifyPipelineTests(unittest.TestCase):
+    def test_schema_enables_rls_and_defines_role_policies(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        schema = (root / "supabase" / "schema.sql").read_text(encoding="utf-8")
+
+        for table in (
+            "profiles",
+            "companies",
+            "company_employees",
+            "employee_work_logs",
+            "vouchers",
+            "financial_summaries",
+            "sync_runs",
+        ):
+            self.assertIn(
+                f"alter table public.{table} enable row level security;",
+                schema,
+            )
+
+        self.assertIn(
+            'create policy "Employees can read own work logs"',
+            schema,
+        )
+        self.assertIn(
+            'create policy "Users can read authorized company vouchers"',
+            schema,
+        )
+        self.assertIn(
+            'create policy "Employees can update own work logs"',
+            schema,
+        )
+
+    def test_work_log_schema_restricts_updates_server_side(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        schema = (root / "supabase" / "schema.sql").read_text(encoding="utf-8")
+
+        self.assertIn(
+            "create or replace function public.protect_employee_work_log_update()",
+            schema,
+        )
+        self.assertIn("old.logout_time is not null", schema)
+        self.assertIn("new.company_id <> old.company_id", schema)
+        self.assertIn("new.login_time <> old.login_time", schema)
+        self.assertIn("revoke update on table public.employee_work_logs", schema)
+        self.assertIn("grant update (", schema)
+
+    def test_role_redirects_and_route_scope_match(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        script = r"""
+const fs = require("fs");
+const path = require("path");
+const ts = require(path.join(process.cwd(), "node_modules/typescript"));
+const sourcePath = path.join(process.cwd(), "lib/auth-redirect.ts");
+const source = fs.readFileSync(sourcePath, "utf8");
+const output = ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
+}).outputText;
+const Module = require("module");
+const mod = new Module(sourcePath, module);
+mod.paths = Module._nodeModulePaths(process.cwd());
+mod._compile(output, sourcePath + ".js");
+const { tabToExpectedRole, redirectPathForRole, isPathAllowedForRole } = mod.exports;
+const expected = {
+  admin: "/admin",
+  employee: "/employee",
+  company: "/dashboard",
+};
+for (const [role, path] of Object.entries(expected)) {
+  if (redirectPathForRole(role) !== path) throw new Error(`wrong redirect: ${role}`);
+  if (!isPathAllowedForRole(path, role)) throw new Error(`root denied: ${role}`);
+  if (!isPathAllowedForRole(path + "/nested", role)) throw new Error(`nested denied: ${role}`);
+  if (isPathAllowedForRole("/other", role)) throw new Error(`wrong route allowed: ${role}`);
+}
+if (tabToExpectedRole("client") !== "company") throw new Error("client role mismatch");
+console.log("role-route contract passed");
+"""
+        completed = subprocess.run(
+            ["node", "-e", script],
+            cwd=root,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("role-route contract passed", completed.stdout)
+
+    def test_proxy_uses_shared_role_route_contract(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        proxy = (root / "proxy.ts").read_text(encoding="utf-8")
+
+        self.assertIn("isPathAllowedForRole", proxy)
+        self.assertIn("redirectPathForRole", proxy)
+        self.assertIn('"/admin/:path*"', proxy)
+        self.assertIn('"/employee/:path*"', proxy)
+        self.assertIn('"/dashboard/:path*"', proxy)
+
     def test_zero_residue_integrity_check_passes_without_live_supabase(self) -> None:
         with (
             patch("scripts.verify_pipeline.table_exists", return_value=True),
