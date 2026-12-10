@@ -97,7 +97,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
               }}
               placeholder="Voucher or party"
               aria-label="Filter by voucher number or party name"
-              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-[#E5C365] focus:ring-2 focus:ring-[#E5C365]/20 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
+              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-[#E5C365] focus:ring-2 focus:ring-[#E5C365]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
             />
           </label>
           <select
@@ -107,7 +107,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
               setPage(1);
             }}
             aria-label="Filter voucher type"
-            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
+            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
           >
             <option value="all">All types</option>
             <option value="sales">Sales</option>
@@ -122,7 +122,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
               setPage(1);
             }}
             aria-label="Rows per page"
-            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
+            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
           >
             <option value={25}>25 rows</option>
             <option value={50}>50 rows</option>
@@ -136,7 +136,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
               type="button"
               aria-pressed={compact}
               onClick={() => setCompact(true)}
-              className="relative min-h-9 rounded-md px-2.5 text-xs font-medium transition active:scale-[0.98]"
+              className="relative min-h-9 rounded-md px-2.5 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28]"
             >
               {compact ? (
                 <motion.span
@@ -151,7 +151,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
               type="button"
               aria-pressed={!compact}
               onClick={() => setCompact(false)}
-              className="relative min-h-9 rounded-md px-2.5 text-xs font-medium transition active:scale-[0.98]"
+              className="relative min-h-9 rounded-md px-2.5 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28]"
             >
               {!compact ? (
                 <motion.span
@@ -169,6 +169,9 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
         <>
           <div className="hidden w-full overflow-x-auto sm:block">
             <table className="w-full text-left text-sm">
+              <caption className="sr-only">
+                Paginated voucher records for the selected period
+              </caption>
               <thead className="bg-white text-slate-600 dark:bg-white/[0.02] dark:text-slate-400">
                 <tr>
                   <th className={`px-5 ${cellPadding} font-medium`}>Date</th>
@@ -234,7 +237,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
             ))}
           </div>
           <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-sm text-slate-500 dark:border-white/[0.08] dark:text-slate-400">
-            <span>
+            <span aria-live="polite" aria-atomic="true">
               {filteredVouchers.length
                 ? `${(Math.min(page, totalPages) - 1) * pageSize + 1}-${Math.min(
                     Math.min(page, totalPages) * pageSize,
@@ -242,16 +245,17 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
                   )} of ${filteredVouchers.length}`
                 : "0 rows"}
             </span>
-            <div className="flex items-center gap-2">
+            <nav className="flex items-center gap-2" aria-label="Voucher table pagination">
               <button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
-                className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10"
+                aria-label="Go to previous voucher page"
+                className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10"
               >
                 Previous
               </button>
-              <span className="tabular-nums">
+              <span className="tabular-nums" aria-label={`Voucher page ${Math.min(page, totalPages)} of ${totalPages}`}>
                 {Math.min(page, totalPages)} / {totalPages}
               </span>
               <button
@@ -260,11 +264,12 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
                 onClick={() =>
                   setPage((current) => Math.min(totalPages, current + 1))
                 }
-                className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10"
+                aria-label="Go to next voucher page"
+                className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10"
               >
                 Next
               </button>
-            </div>
+            </nav>
           </div>
         </>
       ) : (

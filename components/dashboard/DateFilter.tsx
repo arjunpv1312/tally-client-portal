@@ -116,7 +116,7 @@ export function DateFilter({ onChange }: DateFilterProps) {
               selectedPreset === preset.id
                 ? "border-[#E5C365] bg-[#E5C365] text-slate-950"
                 : "border-slate-200 text-slate-700 hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            }`}
+            } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28]`}
           >
             {preset.label}
           </button>
@@ -129,7 +129,7 @@ export function DateFilter({ onChange }: DateFilterProps) {
             selectedPreset === "custom"
               ? "border-[#E5C365] bg-[#E5C365] text-slate-950"
               : "border-slate-200 text-slate-700 hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-          }`}
+          } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28]`}
         >
           Custom Range
         </button>
@@ -144,7 +144,7 @@ export function DateFilter({ onChange }: DateFilterProps) {
               onChange={(event) =>
                 changeCustomRange({ ...customRange, startDate: event.target.value })
               }
-              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </label>
           <label className="grid gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -155,7 +155,7 @@ export function DateFilter({ onChange }: DateFilterProps) {
               onChange={(event) =>
                 changeCustomRange({ ...customRange, endDate: event.target.value })
               }
-              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </label>
           {validationError ? (

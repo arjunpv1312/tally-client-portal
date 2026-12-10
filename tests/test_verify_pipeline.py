@@ -136,6 +136,22 @@ console.log("role-route contract passed");
         self.assertNotIn("legacyAssignment", source)
         self.assertNotIn("legacyDeleteQuery", source)
 
+    def test_voucher_table_exposes_accessible_navigation(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        voucher_table = (
+            root / "components" / "dashboard" / "VoucherTable.tsx"
+        ).read_text(encoding="utf-8")
+        date_filter = (
+            root / "components" / "dashboard" / "DateFilter.tsx"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn('aria-label="Voucher table pagination"', voucher_table)
+        self.assertIn('aria-label="Go to previous voucher page"', voucher_table)
+        self.assertIn('aria-label="Go to next voucher page"', voucher_table)
+        self.assertIn("<caption", voucher_table)
+        self.assertIn("focus-visible:outline", voucher_table)
+        self.assertIn("focus-visible:outline", date_filter)
+
     def test_zero_residue_integrity_check_passes_without_live_supabase(self) -> None:
         with (
             patch("scripts.verify_pipeline.table_exists", return_value=True),
