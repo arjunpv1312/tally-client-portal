@@ -523,6 +523,58 @@ create policy "Employees can update own work logs"
   using (user_id = auth.uid())
   with check (user_id = auth.uid());
 
+create or replace function public.protect_employee_work_log_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is not null and new.user_id = auth.uid() then
+    if old.logout_time is not null then
+      raise exception 'A closed employee work log cannot be modified';
+    end if;
+
+    if new.id <> old.id
+      or new.user_id <> old.user_id
+      or new.company_id <> old.company_id
+      or new.login_time <> old.login_time
+      or new.created_at <> old.created_at
+    then
+      raise exception 'Employee identity and work-log timestamps cannot be modified';
+    end if;
+
+    if new.logout_time is not null then
+      new.logout_time := now();
+      new.total_hours := round(
+        extract(epoch from (new.logout_time - old.login_time)) / 3600.0,
+        2
+      );
+    elsif new.total_hours is distinct from old.total_hours then
+      raise exception 'Employee total hours cannot be set directly';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_protect_employee_work_log_update
+  on public.employee_work_logs;
+create trigger trg_protect_employee_work_log_update
+  before update on public.employee_work_logs
+  for each row
+  execute function public.protect_employee_work_log_update();
+
+revoke update on table public.employee_work_logs from authenticated;
+grant update (
+  completed_tasks,
+  pending_work,
+  pending_tasks,
+  logout_time,
+  total_hours
+) on table public.employee_work_logs to authenticated;
+
 drop policy if exists "Users can read authorized company vouchers" on public.vouchers;
 create policy "Users can read authorized company vouchers"
   on public.vouchers
