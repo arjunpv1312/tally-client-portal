@@ -45,7 +45,6 @@ export default function EmployeePage() {
   const [rows, setRows] = useState<AssignmentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [warning, setWarning] = useState("");
   const [selectedCompanyId, setSelectedCompanyId] = useState("");
   const [workLog, setWorkLog] = useState<EmployeeWorkLogState | null>(null);
   const [taskModalOpen, setTaskModalOpen] = useState(false);
@@ -82,36 +81,15 @@ export default function EmployeePage() {
         const userId = sessionData.session?.user.id;
         if (!userId) throw new Error("Your session has expired. Sign in again.");
 
-        const queryAssignments = (userColumn: "user_id" | "employee_id", includeStatus: boolean) =>
-          supabase
+        const rowsResult = await supabase
             .from("company_employees")
             .select(
-              `id, company_id, ${userColumn}${includeStatus ? ", entry_status" : ""}, company:companies(name, gstin)`,
+              "id, company_id, employee_id, entry_status, company:companies(name, gstin)",
             )
-            .eq(userColumn, userId)
+            .eq("employee_id", userId)
             .order("id")
             .returns<AssignmentRow[]>();
-        const variants: Array<["user_id" | "employee_id", boolean]> = [
-          ["user_id", true],
-          ["employee_id", true],
-          ["user_id", false],
-          ["employee_id", false],
-        ];
-        let rowsResult = await queryAssignments(...variants[0]);
-        let hasStatusColumn = true;
-        for (const variant of variants.slice(1)) {
-          if (!rowsResult.error) break;
-          if (!variant[1]) hasStatusColumn = false;
-          rowsResult = await queryAssignments(...variant);
-        }
         if (rowsResult.error) throw new Error(rowsResult.error.message);
-        if (!cancelled) {
-          setWarning(
-            hasStatusColumn
-              ? ""
-              : "The entry_status column is missing. Showing Active as a fallback; ask your administrator to update the Supabase schema.",
-          );
-        }
         const rows = (rowsResult.data ?? []).map((row) => ({
           ...row,
           entry_status: row.entry_status || "active",
@@ -217,14 +195,6 @@ export default function EmployeePage() {
               Update tasks
             </button>
           </div>
-          {warning ? (
-            <p
-              role="status"
-              className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
-            >
-              {warning}
-            </p>
-          ) : null}
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC] shadow-sm dark:border-[#334155] dark:bg-[#1E293B]">
             {loading ? (
               <div className="flex min-h-48 items-center justify-center gap-3 text-slate-500 dark:text-slate-400">

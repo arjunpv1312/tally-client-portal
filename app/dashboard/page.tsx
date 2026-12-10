@@ -171,29 +171,6 @@ async function fetchDashboardData(
       orderColumn: "date",
       dateColumn: "voucher_date",
     },
-    {
-      columns:
-        "id, total_amount, amount, party_name, voucher_type, date, narration",
-      orderColumn: "date",
-      dateColumn: "date",
-    },
-    {
-      columns:
-        "id, total_amount, party_name, voucher_type, voucher_date, voucher_number, narration",
-      orderColumn: "voucher_date",
-      dateColumn: "voucher_date",
-    },
-    {
-      columns:
-        "id, total_amount, voucher_date, voucher_number, voucher_type, party_name",
-      orderColumn: "voucher_date",
-      dateColumn: "voucher_date",
-    },
-    {
-      columns: "id, amount, date, voucher_type, party_name, narration",
-      orderColumn: "date",
-      dateColumn: "date",
-    },
   ];
   let voucherRows: VoucherRow[] = [];
   let voucherWarning: string | null = null;
@@ -266,70 +243,24 @@ async function fetchDashboardData(
       .order(periodColumn, { ascending: true })
       .returns<SummaryRow[]>();
   };
-  const metricColumnSets = [
-    "cash_in_hand, bank_balance, updated_at, gst_payable, gst_input, cgst_payable, sgst_payable, igst_payable, last_synced_at",
-    "updated_at, gst_payable, gst_input, cgst_payable, sgst_payable, igst_payable, last_synced_at",
-    "gst_payable, gst_input, cgst_payable, sgst_payable, igst_payable, last_synced_at",
-    "gst_payable, gst_input, last_synced_at",
-    "cgst_payable, sgst_payable, igst_payable, last_synced_at",
-    "cgst_amount, sgst_amount, igst_amount, last_synced_at",
-    "last_synced_at",
-    "",
-  ];
-  const summaryQueryPlans = [
-    ...metricColumnSets.map((metrics) => ({
-      periodColumn: "period_start",
-      includesPeriodEnd: true,
-      dateColumns: "period_start, period_end",
-      metrics,
-    })),
-    ...[
-      { periodColumn: "period_date", dateColumns: "period_date, month" },
-      { periodColumn: "period_date", dateColumns: "period_date" },
-      { periodColumn: "month", dateColumns: "month" },
-      { periodColumn: "created_at", dateColumns: "created_at" },
-    ].flatMap(({ periodColumn, dateColumns }) =>
-      metricColumnSets.map((metrics) => ({
-        periodColumn,
-        includesPeriodEnd: false,
-        dateColumns,
-        metrics,
-      })),
-    ),
-  ];
   let summaries: SummaryRow[] = [];
   let summaryWarning: string | null = null;
-  for (const plan of summaryQueryPlans) {
-    try {
-      const columns = [
-        "id",
-        "company_id",
-        plan.dateColumns,
-        "total_sales",
-        "total_purchases",
-        "total_expenses",
-        "net_profit",
-        plan.metrics,
-      ]
-        .filter(Boolean)
-        .join(", ");
-      const result = await summaryQuery(
-        columns,
-        plan.periodColumn,
-        plan.includesPeriodEnd,
-      );
-      if (!result.error) {
-        summaries = result.data ?? [];
-        summaryWarning = null;
-        break;
-      }
+  try {
+    const result = await summaryQuery(
+      "id, company_id, period_start, period_end, total_sales, total_purchases, total_expenses, net_profit, gst_payable, gst_input, last_synced_at, updated_at",
+      "period_start",
+      true,
+    );
+    if (result.error) {
       summaryWarning = result.error.message;
-    } catch (summaryError) {
-      summaryWarning =
-        summaryError instanceof Error
-          ? summaryError.message
-          : "Unable to load financial summaries.";
+    } else {
+      summaries = result.data ?? [];
     }
+  } catch (summaryError) {
+    summaryWarning =
+      summaryError instanceof Error
+        ? summaryError.message
+        : "Unable to load financial summaries.";
   }
 
   if (companyResult.error) throw new Error(companyResult.error.message);

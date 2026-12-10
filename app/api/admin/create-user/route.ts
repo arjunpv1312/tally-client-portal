@@ -179,34 +179,9 @@ async function createUser(request: Request) {
     let { error: assignmentError } = await adminSupabase
       .from("company_employees")
       .insert({
-        user_id: userId,
         employee_id: userId,
         company_id: companyId,
       });
-
-    if (
-      assignmentError &&
-      /user_id/i.test(assignmentError.message) &&
-      /(column|schema cache|does not exist|could not find)/i.test(
-        assignmentError.message,
-      )
-    ) {
-      const legacyAssignment = await adminSupabase
-        .from("company_employees")
-        .insert({ employee_id: userId, company_id: companyId });
-      assignmentError = legacyAssignment.error;
-    } else if (
-      assignmentError &&
-      /employee_id/i.test(assignmentError.message) &&
-      /(column|schema cache|does not exist|could not find)/i.test(
-        assignmentError.message,
-      )
-    ) {
-      const userIdAssignment = await adminSupabase
-        .from("company_employees")
-        .insert({ user_id: userId, company_id: companyId });
-      assignmentError = userIdAssignment.error;
-    }
 
     if (assignmentError) {
       const { error: cleanupProfileError } = await adminSupabase

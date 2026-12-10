@@ -24,18 +24,11 @@ export function EmployeeActivityTracker() {
     let selectedCompanyId = getSelectedEmployeeCompanyId();
 
     async function getCompanyIds(userId: string) {
-      let result = await supabase
+      const result = await supabase
         .from("company_employees")
         .select("company_id")
         .eq("employee_id", userId)
         .returns<AssignmentRow[]>();
-      if (result.error) {
-        result = await supabase
-          .from("company_employees")
-          .select("company_id")
-          .eq("user_id", userId)
-          .returns<AssignmentRow[]>();
-      }
       if (result.error) throw new Error(result.error.message);
       return [...new Set((result.data ?? []).map((row) => row.company_id))];
     }

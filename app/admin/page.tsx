@@ -180,60 +180,25 @@ export default function AdminPage() {
         .order("created_at", { ascending: false }),
     ]);
 
-    const assignmentQuery = (columns: string) =>
-      supabase
+    const assignmentResult = await supabase
         .from("company_employees")
-        .select(columns)
+        .select("id, company_id, employee_id, entry_status")
         .order("id")
         .returns<
           {
             id: string;
             company_id: string;
-            user_id?: string | null;
-            employee_id?: string | null;
-            entry_status?: string | null;
+            employee_id: string;
+            entry_status: string;
           }[]
         >();
-    const assignmentVariants = [
-      "id, company_id, user_id, entry_status",
-      "id, company_id, employee_id, entry_status",
-      "id, company_id, user_id",
-      "id, company_id, employee_id",
-    ];
-    let assignmentResult = await assignmentQuery(assignmentVariants[0]);
-    let hasStatusColumn = true;
-    if (assignmentResult.error) {
-      assignmentResult = await assignmentQuery(assignmentVariants[1]);
-    }
-    if (assignmentResult.error) {
-      hasStatusColumn = false;
-      assignmentResult = await assignmentQuery(assignmentVariants[2]);
-    }
-    if (assignmentResult.error) {
-      assignmentResult = await assignmentQuery(assignmentVariants[3]);
-    }
-    const workLogQuery = (columns: string) =>
-      supabase
+    const workLogResult = await supabase
         .from("employee_work_logs")
-        .select(columns)
+        .select("id, user_id, company_id, login_time, logout_time, total_hours, completed_tasks, pending_work, pending_tasks")
         .order("login_time", { ascending: false })
         .limit(250)
         .returns<EmployeeWorkLog[]>();
-    const workLogColumnSets = [
-      "id, user_id, company_id, login_time, logout_time, total_hours, completed_tasks, pending_work",
-      "id, user_id, company_id, login_time, logout_time, total_hours, completed_tasks, pending_tasks",
-      "id, user_id, company_id, login_time, logout_time, total_hours",
-    ];
-    let workLogResult = await workLogQuery(workLogColumnSets[0]);
-    for (const columns of workLogColumnSets.slice(1)) {
-      if (!workLogResult.error) break;
-      workLogResult = await workLogQuery(columns);
-    }
-    setAssignmentWarning(
-      !assignmentResult.error && !hasStatusColumn
-        ? "The entry_status column is unavailable; assignments are shown as Active until the schema is updated."
-        : "",
-    );
+    setAssignmentWarning("");
 
     setDirectoryErrors({
       ...(companyResult.error
@@ -256,14 +221,13 @@ export default function AdminPage() {
         const row = assignment as {
           id: string;
           company_id: string;
-          user_id?: string | null;
-          employee_id?: string | null;
-          entry_status?: string | null;
+          employee_id: string;
+          entry_status: string;
         };
         return {
           id: row.id,
           company_id: row.company_id,
-          employee_id: row.user_id ?? row.employee_id ?? "",
+          employee_id: row.employee_id,
           created_at: null,
           entry_status: row.entry_status || "active",
         };
@@ -513,35 +477,9 @@ export default function AdminPage() {
       let { error: insertError } = await supabase
         .from("company_employees")
         .insert({
-          user_id: employeeId,
           employee_id: employeeId,
           company_id: companyId,
         });
-      if (
-        insertError &&
-        /user_id/i.test(insertError.message) &&
-        /(column|schema cache|does not exist|could not find)/i.test(
-          insertError.message,
-        )
-      ) {
-        const legacyInsert = await supabase.from("company_employees").insert({
-          employee_id: employeeId,
-          company_id: companyId,
-        });
-        insertError = legacyInsert.error;
-      } else if (
-        insertError &&
-        /employee_id/i.test(insertError.message) &&
-        /(column|schema cache|does not exist|could not find)/i.test(
-          insertError.message,
-        )
-      ) {
-        const userIdInsert = await supabase.from("company_employees").insert({
-          user_id: employeeId,
-          company_id: companyId,
-        });
-        insertError = userIdInsert.error;
-      }
       if (insertError) throw new Error(insertError.message);
       form.reset();
       await completeAction("Employee assigned to company.");

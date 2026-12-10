@@ -85,21 +85,7 @@ async function revokeAccess(request: Request) {
   deleteQuery = companyId
     ? deleteQuery.eq("company_id", companyId)
     : deleteQuery;
-  let { error: assignmentError } = await deleteQuery.eq("user_id", userId);
-  if (
-    assignmentError &&
-    /user_id/i.test(assignmentError.message) &&
-    /(column|schema cache|does not exist|could not find)/i.test(
-      assignmentError.message,
-    )
-  ) {
-    let legacyDeleteQuery = supabase.from("company_employees").delete();
-    legacyDeleteQuery = companyId
-      ? legacyDeleteQuery.eq("company_id", companyId)
-      : legacyDeleteQuery;
-    const legacyResult = await legacyDeleteQuery.eq("employee_id", userId);
-    assignmentError = legacyResult.error;
-  }
+  const { error: assignmentError } = await deleteQuery.eq("employee_id", userId);
   if (assignmentError) {
     return jsonError(`Unable to revoke company assignment: ${assignmentError.message}`, 500);
   }
