@@ -120,6 +120,22 @@ console.log("role-route contract passed");
         self.assertIn(".range(pageOffset, pageOffset + 499)", gst_page)
         self.assertIn("pageOffset += 500", gst_page)
 
+    def test_confirmed_schema_uses_no_legacy_assignment_fallbacks(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        files = [
+            root / "app" / "admin" / "page.tsx",
+            root / "app" / "employee" / "page.tsx",
+            root / "app" / "api" / "admin" / "create-user" / "route.ts",
+            root / "app" / "api" / "admin" / "revoke-access" / "route.ts",
+            root / "components" / "auth" / "EmployeeActivityTracker.tsx",
+        ]
+        source = "\n".join(path.read_text(encoding="utf-8") for path in files)
+
+        self.assertNotIn("schema cache", source)
+        self.assertNotIn("could not find", source)
+        self.assertNotIn("legacyAssignment", source)
+        self.assertNotIn("legacyDeleteQuery", source)
+
     def test_zero_residue_integrity_check_passes_without_live_supabase(self) -> None:
         with (
             patch("scripts.verify_pipeline.table_exists", return_value=True),
