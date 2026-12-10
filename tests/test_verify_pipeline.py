@@ -105,6 +105,21 @@ console.log("role-route contract passed");
         self.assertIn('"/employee/:path*"', proxy)
         self.assertIn('"/dashboard/:path*"', proxy)
 
+    def test_dashboard_loaders_use_server_side_pages(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        dashboard = (root / "app" / "dashboard" / "page.tsx").read_text(
+            encoding="utf-8"
+        )
+        gst_page = (
+            root / "app" / "dashboard" / "gst" / "page.tsx"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn(".range(pageOffset, pageOffset + 499)", dashboard)
+        self.assertIn("pageOffset += 500", dashboard)
+        self.assertIn("pageOffset < 5000", dashboard)
+        self.assertIn(".range(pageOffset, pageOffset + 499)", gst_page)
+        self.assertIn("pageOffset += 500", gst_page)
+
     def test_zero_residue_integrity_check_passes_without_live_supabase(self) -> None:
         with (
             patch("scripts.verify_pipeline.table_exists", return_value=True),

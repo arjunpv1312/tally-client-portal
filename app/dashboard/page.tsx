@@ -136,6 +136,7 @@ async function fetchDashboardData(
     columns: string,
     orderColumn: string,
     dateColumn: string,
+    pageOffset: number,
   ) => {
     const query = supabase
       .from("vouchers")
@@ -144,7 +145,7 @@ async function fetchDashboardData(
       .gte(dateColumn, startDate)
       .lte(dateColumn, endDate)
       .order(orderColumn, { ascending: false })
-      .limit(1000);
+      .range(pageOffset, pageOffset + 499);
     return query.returns<
         {
           id: string;
@@ -198,13 +199,22 @@ async function fetchDashboardData(
   let voucherWarning: string | null = null;
   for (const variant of voucherVariants) {
     try {
-      const result = await voucherQuery(
-        variant.columns,
-        variant.orderColumn,
-        variant.dateColumn,
-      );
-      if (!result.error) {
-        voucherRows = (result.data ?? []).map((voucher) => ({
+      voucherRows = [];
+      voucherWarning = null;
+      let pageOffset = 0;
+      let variantError: string | null = null;
+      while (pageOffset < 5000) {
+        const result = await voucherQuery(
+          variant.columns,
+          variant.orderColumn,
+          variant.dateColumn,
+          pageOffset,
+        );
+        if (result.error) {
+          variantError = result.error.message;
+          break;
+        }
+        const pageRows = (result.data ?? []).map((voucher) => ({
           id: voucher.id,
           date: voucher.date ?? voucher.voucher_date ?? null,
           updated_at: voucher.updated_at ?? null,
@@ -218,10 +228,15 @@ async function fetchDashboardData(
           purchase_amount: voucher.purchase_amount ?? null,
           expense_amount: voucher.expense_amount ?? null,
         }));
+        voucherRows.push(...pageRows);
+        if (pageRows.length < 500) break;
+        pageOffset += 500;
+      }
+      if (!variantError) {
         voucherWarning = null;
         break;
       }
-      voucherWarning = result.error.message;
+      voucherWarning = variantError;
     } catch (voucherError) {
       voucherWarning =
         voucherError instanceof Error

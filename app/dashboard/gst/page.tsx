@@ -120,22 +120,32 @@ export default function GstReportPage() {
           setVoucherCount(cached.vouchers.length);
         }
 
-        const { data, error: voucherError } = await supabase
-          .from("vouchers")
-          .select(
-            "id, voucher_date, voucher_type, cgst_amount, sgst_amount, igst_amount, updated_at",
-          )
-          .eq("company_id", profile.company_id)
-          .gte("voucher_date", dateRange.startDate)
-          .lte("voucher_date", dateRange.endDate)
-          .order("voucher_date", { ascending: true })
-          .limit(5000)
-          .returns<GstVoucher[]>();
-        if (voucherError) throw new Error(voucherError.message);
-        if (data) await mergeLocalVault<GstVoucher>(profile.company_id, "vouchers", data);
+        const gstRows: GstVoucher[] = [];
+        let pageOffset = 0;
+        while (pageOffset < 5000) {
+          const { data, error: voucherError } = await supabase
+            .from("vouchers")
+            .select(
+              "id, voucher_date, voucher_type, cgst_amount, sgst_amount, igst_amount, updated_at",
+            )
+            .eq("company_id", profile.company_id)
+            .gte("voucher_date", dateRange.startDate)
+            .lte("voucher_date", dateRange.endDate)
+            .order("voucher_date", { ascending: true })
+            .range(pageOffset, pageOffset + 499)
+            .returns<GstVoucher[]>();
+          if (voucherError) throw new Error(voucherError.message);
+          const pageRows = data ?? [];
+          gstRows.push(...pageRows);
+          if (pageRows.length < 500) break;
+          pageOffset += 500;
+        }
+        if (gstRows.length) {
+          await mergeLocalVault<GstVoucher>(profile.company_id, "vouchers", gstRows);
+        }
 
         const grouped = new Map<string, MonthTotals>();
-        for (const voucher of data ?? []) {
+        for (const voucher of gstRows) {
           const month = voucher.voucher_date.slice(0, 7);
           const current = grouped.get(month) ?? {
             month,
@@ -161,7 +171,7 @@ export default function GstReportPage() {
         }
         if (!cancelled) {
           setMonths([...grouped.values()]);
-          const rows = data ?? [];
+          const rows = gstRows;
           setVoucherCount(rows.length);
           setLastVerifiedAt(
             rows
