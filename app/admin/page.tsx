@@ -474,7 +474,7 @@ export default function AdminPage() {
       const employeeId = String(formData.get("employee_id") ?? "");
       const companyId = String(formData.get("company_id") ?? "");
       const supabase = getBrowserSupabase();
-      let { error: insertError } = await supabase
+      const { error: insertError } = await supabase
         .from("company_employees")
         .insert({
           employee_id: employeeId,

@@ -176,7 +176,7 @@ async function createUser(request: Request) {
 
   if (role === "employee" && companyId) {
     const userId = createdUser.user.id;
-    let { error: assignmentError } = await adminSupabase
+    const { error: assignmentError } = await adminSupabase
       .from("company_employees")
       .insert({
         employee_id: userId,
