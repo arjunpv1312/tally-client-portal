@@ -8,10 +8,47 @@ from scripts.verify_pipeline import (
     assert_zero_test_residue,
     contains_test_marker,
     run_live_rls_check,
+    run_data_integrity_audit,
 )
 
 
 class VerifyPipelineTests(unittest.TestCase):
+    def test_read_only_integrity_audit_counts_duplicates_without_mutation(self) -> None:
+        open_logs = [
+            {"user_id": "user-1", "company_id": "company-1", "logout_time": None},
+            {"user_id": "user-1", "company_id": "company-1", "logout_time": None},
+        ]
+        running_syncs = [
+            {"company_id": "company-1", "status": "running", "started_at": "2000-01-01T00:00:00Z"},
+            {"company_id": "company-1", "status": "running", "started_at": "2000-01-01T00:00:00Z"},
+        ]
+        assignments = [
+            {"employee_id": "user-1", "user_id": "user-1"},
+            {"employee_id": "user-2", "user_id": "user-3"},
+        ]
+
+        with (
+            patch("scripts.verify_pipeline.table_exists", side_effect=lambda table: table in {"employee_work_logs", "sync_runs", "company_employees"}),
+            patch("scripts.verify_pipeline.get_rows", side_effect=lambda table, _query: (
+                open_logs if table == "employee_work_logs"
+                else running_syncs if table == "sync_runs"
+                else assignments
+            )),
+            patch("scripts.verify_pipeline.assert_zero_test_residue", return_value={
+                "companies": 0,
+                "vouchers": 0,
+                "employee_work_logs": 0,
+                "sync_runs": 0,
+                "profiles": 0,
+            }),
+        ):
+            audit = run_data_integrity_audit()
+
+        self.assertEqual(audit["duplicate_open_work_logs"], 1)
+        self.assertEqual(audit["duplicate_running_syncs"], 1)
+        self.assertEqual(audit["stale_running_syncs"], 2)
+        self.assertEqual(audit["assignment_user_id_mismatches"], 1)
+
     def test_live_rls_verifier_requires_anon_key(self) -> None:
         with (
             patch("scripts.verify_pipeline.ANON_KEY", ""),

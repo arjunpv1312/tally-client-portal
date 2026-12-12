@@ -563,6 +563,7 @@ not use an unreviewed live production project for this test.
 python scripts/verify_pipeline.py
 python scripts/verify_pipeline.py --concurrency-test
 python scripts/verify_pipeline.py --rls-test
+python scripts/verify_pipeline.py --integrity-audit
 ```
 
 The concurrency-only option still creates and deletes synthetic companies and

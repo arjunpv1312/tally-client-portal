@@ -885,6 +885,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="run live tenant-isolation and work-log RLS checks",
     )
+    parser.add_argument(
+        "--integrity-audit",
+        action="store_true",
+        help="run a read-only live data-integrity audit",
+    )
     arguments = parser.parse_args(argv)
     company_id = ""
     created_auth_user_ids: set[str] = set()
@@ -902,6 +907,11 @@ def main(argv: list[str] | None = None) -> int:
 
         if arguments.rls_test:
             run_live_rls_check()
+            return 0
+
+        if arguments.integrity_audit:
+            audit = run_data_integrity_audit()
+            print("[SUCCESS] Live data-integrity audit complete:", audit)
             return 0
 
         missing_tables = [
