@@ -478,6 +478,7 @@ export default function AdminPage() {
         .from("company_employees")
         .insert({
           employee_id: employeeId,
+          user_id: employeeId,
           company_id: companyId,
         });
       if (insertError) throw new Error(insertError.message);

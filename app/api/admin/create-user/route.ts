@@ -180,6 +180,7 @@ async function createUser(request: Request) {
       .from("company_employees")
       .insert({
         employee_id: userId,
+        user_id: userId,
         company_id: companyId,
       });
 

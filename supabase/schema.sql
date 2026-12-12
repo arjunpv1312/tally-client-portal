@@ -49,11 +49,22 @@ $$;
 create table if not exists public.company_employees (
   id uuid primary key default gen_random_uuid(),
   employee_id uuid not null references public.profiles (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
   company_id uuid not null references public.companies (id) on delete cascade,
   entry_status text not null default 'pending'
     check (entry_status in ('pending', 'in_progress', 'complete')),
   unique (employee_id, company_id)
 );
+
+alter table public.company_employees
+  add column if not exists user_id uuid references public.profiles (id) on delete cascade;
+
+update public.company_employees
+set user_id = employee_id
+where user_id is null;
+
+alter table public.company_employees
+  alter column user_id set not null;
 
 alter table public.company_employees
   add column if not exists entry_status text not null default 'pending';
