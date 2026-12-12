@@ -562,6 +562,7 @@ not use an unreviewed live production project for this test.
 ```powershell
 python scripts/verify_pipeline.py
 python scripts/verify_pipeline.py --concurrency-test
+python scripts/verify_pipeline.py --rls-test
 ```
 
 The concurrency-only option still creates and deletes synthetic companies and

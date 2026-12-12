@@ -7,10 +7,23 @@ from scripts.verify_pipeline import (
     VerificationError,
     assert_zero_test_residue,
     contains_test_marker,
+    run_live_rls_check,
 )
 
 
 class VerifyPipelineTests(unittest.TestCase):
+    def test_live_rls_verifier_requires_anon_key(self) -> None:
+        with (
+            patch("scripts.verify_pipeline.ANON_KEY", ""),
+            patch("scripts.verify_pipeline.rest_request") as rest_request,
+        ):
+            with self.assertRaisesRegex(
+                VerificationError,
+                "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+            ):
+                run_live_rls_check()
+        rest_request.assert_not_called()
+
     def test_schema_enables_rls_and_defines_role_policies(self) -> None:
         root = Path(__file__).resolve().parent.parent
         schema = (root / "supabase" / "schema.sql").read_text(encoding="utf-8")

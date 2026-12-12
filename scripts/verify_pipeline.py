@@ -58,6 +58,11 @@ ENV.update(load_env_file(ROOT / ".env.local"))
 
 SUPABASE_URL = (ENV.get("SUPABASE_URL") or ENV.get("NEXT_PUBLIC_SUPABASE_URL") or "").rstrip("/")
 SERVICE_KEY = ENV.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+ANON_KEY = (
+    ENV.get("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+    or ENV.get("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY")
+    or ""
+).strip()
 
 
 def rest_request(
@@ -67,6 +72,7 @@ def rest_request(
     payload: Any = None,
     query: dict[str, str] | None = None,
     prefer: str | None = None,
+    access_key: str | None = None,
 ) -> tuple[int, Any]:
     if not SUPABASE_URL or not SERVICE_KEY:
         raise VerificationError(
@@ -75,9 +81,10 @@ def rest_request(
     url = SUPABASE_URL + path
     if query:
         url += ("&" if "?" in url else "?") + urllib.parse.urlencode(query)
+    request_key = access_key or SERVICE_KEY
     headers = {
-        "apikey": SERVICE_KEY,
-        "Authorization": f"Bearer {SERVICE_KEY}",
+        "apikey": request_key,
+        "Authorization": f"Bearer {request_key}",
         "Accept": "application/json",
     }
     if payload is not None:
@@ -571,6 +578,215 @@ def run_multi_company_concurrency_check() -> dict[str, Decimal]:
     return company_totals
 
 
+def run_live_rls_check() -> None:
+    if not ANON_KEY:
+        raise VerificationError(
+            "NEXT_PUBLIC_SUPABASE_ANON_KEY or "
+            "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required for RLS verification."
+        )
+
+    marker = "__FINORA_RLS_TEST__"
+    company_ids: list[str] = []
+    employee_id = ""
+    work_log_id = ""
+    try:
+        for suffix in ("A", "B"):
+            status, companies = rest_request(
+                "POST",
+                "/rest/v1/companies",
+                payload={"name": f"{marker}-{suffix}"},
+                prefer="return=representation",
+            )
+            if status not in {200, 201} or not isinstance(companies, list) or not companies:
+                raise VerificationError("Unable to create synthetic RLS company.")
+            company_ids.append(str(companies[0]["id"]))
+
+        email = f"{marker.lower()}-{secrets.token_hex(6)}@example.invalid"
+        password = secrets.token_urlsafe(32)
+        status, auth_payload = rest_request(
+            "POST",
+            "/auth/v1/admin/users",
+            payload={
+                "email": email,
+                "password": password,
+                "email_confirm": True,
+            },
+            prefer="return=representation",
+        )
+        if status not in {200, 201} or not isinstance(auth_payload, dict):
+            raise VerificationError("Unable to create synthetic RLS employee.")
+        employee_id = str(auth_payload["id"])
+
+        rest_request(
+            "POST",
+            "/rest/v1/profiles",
+            payload={
+                "id": employee_id,
+                "email": email,
+                "full_name": marker,
+                "role": "employee",
+            },
+            prefer="return=minimal",
+        )
+        rest_request(
+            "POST",
+            "/rest/v1/company_employees",
+            payload={
+                "employee_id": employee_id,
+                "user_id": employee_id,
+                "company_id": company_ids[0],
+                "entry_status": "pending",
+            },
+            prefer="return=minimal",
+        )
+
+        for company_id in company_ids:
+            status, _ = rest_request(
+                "POST",
+                "/rest/v1/vouchers",
+                payload={
+                    "company_id": company_id,
+                    "tally_voucher_id": f"{marker}-{company_id}",
+                    "voucher_type": "sales",
+                    "voucher_date": "2026-12-12",
+                    "date": "2026-12-12",
+                    "total_amount": "100",
+                    "amount": "100",
+                    "sales_amount": "100",
+                    "purchase_amount": "0",
+                    "expense_amount": "0",
+                },
+                prefer="return=minimal",
+            )
+            if status not in {200, 201}:
+                raise VerificationError("Unable to create synthetic RLS vouchers.")
+
+        login_status, login = rest_request(
+            "POST",
+            "/auth/v1/token",
+            payload={"email": email, "password": password},
+            query={"grant_type": "password"},
+            access_key=ANON_KEY,
+        )
+        if login_status not in {200, 201} or not isinstance(login, dict):
+            raise VerificationError("Unable to sign in the synthetic RLS employee.")
+        access_token = str(login.get("access_token") or "")
+        if not access_token:
+            raise VerificationError("Supabase did not return an employee access token.")
+
+        assigned_status, assigned_rows = rest_request(
+            "GET",
+            "/rest/v1/vouchers",
+            query={
+                "select": "id,company_id,tally_voucher_id",
+                "company_id": f"eq.{company_ids[0]}",
+                "limit": "100",
+            },
+            access_key=access_token,
+        )
+        cross_status, cross_rows = rest_request(
+            "GET",
+            "/rest/v1/vouchers",
+            query={
+                "select": "id,company_id,tally_voucher_id",
+                "company_id": f"eq.{company_ids[1]}",
+                "limit": "100",
+            },
+            access_key=access_token,
+        )
+        if (
+            assigned_status != 200
+            or not isinstance(assigned_rows, list)
+            or len(assigned_rows) != 1
+        ):
+            raise VerificationError("Assigned-company voucher read was blocked.")
+        if cross_status != 200 or not isinstance(cross_rows, list) or cross_rows:
+            raise VerificationError("Cross-company voucher read was not blocked.")
+
+        work_status, work_logs = rest_request(
+            "POST",
+            "/rest/v1/employee_work_logs",
+            payload={"user_id": employee_id, "company_id": company_ids[0]},
+            prefer="return=representation",
+            access_key=access_token,
+        )
+        if work_status not in {200, 201} or not isinstance(work_logs, list) or not work_logs:
+            raise VerificationError("Employee work-log creation was blocked.")
+        work_log_id = str(work_logs[0]["id"])
+
+        task_status, _ = rest_request(
+            "PATCH",
+            "/rest/v1/employee_work_logs",
+            payload={"completed_tasks": ["RLS task"], "pending_work": ["None"]},
+            query={"id": f"eq.{work_log_id}", "logout_time": "is.null"},
+            prefer="return=representation",
+            access_key=access_token,
+        )
+        if task_status not in {200, 204}:
+            raise VerificationError("Employee task update was blocked.")
+
+        protected_status, _ = rest_request(
+            "PATCH",
+            "/rest/v1/employee_work_logs",
+            payload={"login_time": "2026-12-11T00:00:00Z"},
+            query={"id": f"eq.{work_log_id}"},
+            prefer="return=representation",
+            access_key=access_token,
+        )
+        if protected_status in {200, 204}:
+            raise VerificationError(
+                "Live schema allowed login_time to be modified by the employee."
+            )
+
+        close_status, _ = rest_request(
+            "PATCH",
+            "/rest/v1/employee_work_logs",
+            payload={
+                "logout_time": "2026-12-12T18:00:00Z",
+                "total_hours": 1,
+            },
+            query={"id": f"eq.{work_log_id}", "logout_time": "is.null"},
+            prefer="return=representation",
+            access_key=access_token,
+        )
+        if close_status not in {200, 204}:
+            raise VerificationError("Employee work-log closure was blocked.")
+
+        post_close_status, _ = rest_request(
+            "PATCH",
+            "/rest/v1/employee_work_logs",
+            payload={"completed_tasks": ["Attempt after close"]},
+            query={"id": f"eq.{work_log_id}"},
+            prefer="return=representation",
+            access_key=access_token,
+        )
+        if post_close_status in {200, 204}:
+            raise VerificationError(
+                "Live schema allowed a closed work log to be modified."
+            )
+
+        print("[SUCCESS] Live RLS tenant and work-log verification passed.")
+    finally:
+        if employee_id:
+            try:
+                rest_request(
+                    "DELETE",
+                    f"/auth/v1/admin/users/{employee_id}",
+                )
+            except VerificationError:
+                pass
+        for company_id in reversed(company_ids):
+            try:
+                rest_request(
+                    "DELETE",
+                    "/rest/v1/companies",
+                    query={"id": f"eq.{company_id}"},
+                    prefer="return=minimal",
+                )
+            except VerificationError:
+                pass
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Verify the FINORA Supabase pipeline and synthetic data cleanup."
@@ -579,6 +795,11 @@ def main(argv: list[str] | None = None) -> int:
         "--concurrency-test",
         action="store_true",
         help="run the multi-company concurrent upsert check only",
+    )
+    parser.add_argument(
+        "--rls-test",
+        action="store_true",
+        help="run live tenant-isolation and work-log RLS checks",
     )
     arguments = parser.parse_args(argv)
     company_id = ""
@@ -593,6 +814,10 @@ def main(argv: list[str] | None = None) -> int:
         if arguments.concurrency_test:
             run_multi_company_concurrency_check()
             print("[SUCCESS] Concurrency-only verification passed.")
+            return 0
+
+        if arguments.rls_test:
+            run_live_rls_check()
             return 0
 
         missing_tables = [
