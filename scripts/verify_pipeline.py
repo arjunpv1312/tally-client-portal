@@ -10,6 +10,7 @@ import secrets
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 import http.client
 import urllib.error
 import urllib.parse
@@ -576,6 +577,89 @@ def run_multi_company_concurrency_check() -> dict[str, Decimal]:
         cleanup_test_data(company_ids=company_ids)
         assert_zero_test_residue(company_ids)
     return company_totals
+
+
+def run_data_integrity_audit() -> dict[str, int]:
+    audit = {
+        "duplicate_open_work_logs": 0,
+        "duplicate_running_syncs": 0,
+        "stale_running_syncs": 0,
+        "assignment_user_id_mismatches": 0,
+        "test_residue_companies": 0,
+        "test_residue_vouchers": 0,
+        "test_residue_work_logs": 0,
+        "test_residue_sync_runs": 0,
+        "test_residue_profiles": 0,
+    }
+
+    if table_exists("employee_work_logs"):
+        work_logs = get_rows(
+            "employee_work_logs",
+            {"select": "*", "limit": "10000"},
+        )
+        open_keys: set[tuple[str, str]] = set()
+        for row in work_logs:
+            if row.get("logout_time") is not None:
+                continue
+            key = (
+                str(row.get("user_id") or ""),
+                str(row.get("company_id") or ""),
+            )
+            if not all(key):
+                continue
+            if key in open_keys:
+                audit["duplicate_open_work_logs"] += 1
+            open_keys.add(key)
+
+    if table_exists("sync_runs"):
+        sync_runs = get_rows(
+            "sync_runs",
+            {"select": "*", "limit": "10000"},
+        )
+        running_counts: dict[str, int] = {}
+        stale_cutoff = datetime.now(timezone.utc) - timedelta(minutes=15)
+        for row in sync_runs:
+            if row.get("status") != "running":
+                continue
+            company_id = str(row.get("company_id") or "")
+            if company_id:
+                running_counts[company_id] = running_counts.get(company_id, 0) + 1
+            started_at = row.get("started_at")
+            if isinstance(started_at, str):
+                try:
+                    parsed = datetime.fromisoformat(
+                        started_at.replace("Z", "+00:00")
+                    )
+                    if parsed.tzinfo is None:
+                        parsed = parsed.replace(tzinfo=timezone.utc)
+                    if parsed.astimezone(timezone.utc) < stale_cutoff:
+                        audit["stale_running_syncs"] += 1
+                except ValueError:
+                    pass
+        audit["duplicate_running_syncs"] = sum(
+            count - 1 for count in running_counts.values() if count > 1
+        )
+
+    if table_exists("company_employees"):
+        assignments = get_rows(
+            "company_employees",
+            {"select": "*", "limit": "10000"},
+        )
+        audit["assignment_user_id_mismatches"] = sum(
+            1
+            for row in assignments
+            if row.get("user_id") is not None
+            and row.get("employee_id") is not None
+            and str(row["user_id"]) != str(row["employee_id"])
+        )
+
+    residue = assert_zero_test_residue()
+    audit["test_residue_companies"] = residue["companies"]
+    audit["test_residue_vouchers"] = residue["vouchers"]
+    audit["test_residue_work_logs"] = residue["employee_work_logs"]
+    audit["test_residue_sync_runs"] = residue["sync_runs"]
+    audit["test_residue_profiles"] = residue["profiles"]
+    return audit
 
 
 def run_live_rls_check() -> None:
