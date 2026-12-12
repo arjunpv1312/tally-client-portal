@@ -149,6 +149,23 @@ console.log("role-route contract passed");
         self.assertNotIn("legacyAssignment", source)
         self.assertNotIn("legacyDeleteQuery", source)
 
+    def test_schema_contracts_cover_level2_findings(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        schema = (root / "supabase" / "schema.sql").read_text(encoding="utf-8")
+        revoke_route = (
+            root / "app" / "api" / "admin" / "revoke-access" / "route.ts"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn(
+            "employee_work_logs_one_open_per_company_idx",
+            schema,
+        )
+        self.assertIn("sync_runs_one_running_per_company_idx", schema)
+        self.assertIn("revoke_employee_assignment", schema)
+        self.assertIn("revoke_employee_access", schema)
+        self.assertIn("revoke_employee_assignment", revoke_route)
+        self.assertIn("revoke_employee_access", revoke_route)
+
     def test_voucher_table_exposes_accessible_navigation(self) -> None:
         root = Path(__file__).resolve().parent.parent
         voucher_table = (
