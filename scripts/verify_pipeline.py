@@ -753,7 +753,17 @@ def run_live_rls_check() -> None:
             access_key=ANON_KEY,
         )
         if login_status not in {200, 201} or not isinstance(login, dict):
-            raise VerificationError("Unable to sign in the synthetic RLS employee.")
+            if login_status == 401:
+                raise VerificationError(
+                    "Supabase rejected the configured anon/publishable key "
+                    "(HTTP 401). Replace NEXT_PUBLIC_SUPABASE_ANON_KEY or "
+                    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY with the key for "
+                    "the configured Supabase project."
+                )
+            raise VerificationError(
+                f"Unable to sign in the synthetic RLS employee "
+                f"(HTTP {login_status})."
+            )
         access_token = str(login.get("access_token") or "")
         if not access_token:
             raise VerificationError("Supabase did not return an employee access token.")

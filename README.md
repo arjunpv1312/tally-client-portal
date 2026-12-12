@@ -221,7 +221,7 @@ Create `.env.local` in the repository root:
 
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase-anon-or-publishable-key>
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<supabase-anon-key-for-the-same-project-ref>
 SUPABASE_SERVICE_ROLE_KEY=<server-only-service-role-key>
 ```
 
