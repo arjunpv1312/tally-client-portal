@@ -613,6 +613,56 @@ def _start_sync_run(
     retries: int,
     timeout: int,
 ) -> str | None:
+    stale_before = (datetime.now().astimezone() - timedelta(minutes=15)).isoformat()
+    stale_request = urllib.request.Request(
+        f"{supabase_url}/rest/v1/sync_runs"
+        f"?company_id=eq.{urllib.parse.quote(company_id)}"
+        "&status=eq.running"
+        "&started_at=lt."
+        f"{urllib.parse.quote(stale_before, safe='')}",
+        headers={
+            "apikey": service_key,
+            "Authorization": f"Bearer {service_key}",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "Prefer": "return=minimal",
+        },
+        method="PATCH",
+        data=json.dumps(
+            {
+                "status": "failed",
+                "error_message": "Sync run exceeded the 15-minute stale threshold.",
+                "completed_at": datetime.now().astimezone().isoformat(),
+            },
+            separators=(",", ":"),
+        ).encode("utf-8"),
+    )
+    try:
+        _http_request(stale_request, retries, timeout)
+    except SyncError:
+        logger.warning("Unable to expire stale sync telemetry; continuing.")
+
+    active_request = urllib.request.Request(
+        f"{supabase_url}/rest/v1/sync_runs"
+        f"?select=id&company_id=eq.{urllib.parse.quote(company_id)}"
+        "&status=eq.running&limit=1",
+        headers={
+            "apikey": service_key,
+            "Authorization": f"Bearer {service_key}",
+            "Accept": "application/json",
+        },
+        method="GET",
+    )
+    try:
+        active_response = _http_request(active_request, retries, timeout)
+        active_rows = json.loads(active_response.decode("utf-8")) if active_response else []
+        if isinstance(active_rows, list) and active_rows:
+            raise SyncError(
+                "Another sync run is already active for this company."
+            )
+    except json.JSONDecodeError as error:
+        raise SyncError("Unable to verify active sync telemetry.") from error
+
     payload = json.dumps(
         {
             "company_id": company_id,
@@ -639,7 +689,15 @@ def _start_sync_run(
         rows = json.loads(response.decode("utf-8")) if response else []
         if isinstance(rows, list) and rows:
             return str(rows[0].get("id")) if rows[0].get("id") else None
-    except (SyncError, json.JSONDecodeError):
+    except SyncError as error:
+        if "HTTP 409" in str(error) or "23505" in str(error):
+            raise SyncError(
+                "Another sync run is already active for this company."
+            ) from error
+        logger.warning(
+            "Sync telemetry unavailable; continuing without sync_runs."
+        )
+    except json.JSONDecodeError:
         logger.warning(
             "Sync telemetry unavailable; continuing without sync_runs."
         )

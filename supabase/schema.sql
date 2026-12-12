@@ -84,6 +84,10 @@ create table if not exists public.employee_work_logs (
   check (total_hours is null or total_hours >= 0)
 );
 
+create unique index if not exists employee_work_logs_one_open_per_company_idx
+  on public.employee_work_logs (user_id, company_id)
+  where logout_time is null;
+
 create table if not exists public.sync_runs (
   id uuid primary key default gen_random_uuid(),
   company_id uuid not null references public.companies (id) on delete cascade,
@@ -128,6 +132,10 @@ drop trigger if exists trg_sync_run_hash_chain on public.sync_runs;
 create trigger trg_sync_run_hash_chain
 before insert on public.sync_runs
 for each row execute function public.set_sync_run_hash_chain();
+
+create unique index if not exists sync_runs_one_running_per_company_idx
+  on public.sync_runs (company_id)
+  where status = 'running';
 
 create index if not exists sync_runs_company_started_idx
   on public.sync_runs (company_id, started_at desc);
@@ -585,6 +593,78 @@ grant update (
   logout_time,
   total_hours
 ) on table public.employee_work_logs to authenticated;
+
+create or replace function public.revoke_employee_assignment(p_assignment_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target_employee_id uuid;
+  target_company_id uuid;
+begin
+  select employee_id, company_id
+    into target_employee_id, target_company_id
+  from public.company_employees
+  where id = p_assignment_id;
+
+  if target_employee_id is null or target_company_id is null then
+    return;
+  end if;
+
+  delete from public.company_employees
+  where id = p_assignment_id;
+
+  if not exists (
+    select 1
+    from public.company_employees
+    where employee_id = target_employee_id
+      and company_id = target_company_id
+  ) then
+    update public.profiles
+    set company_id = null
+    where id = target_employee_id
+      and company_id = target_company_id;
+  end if;
+end;
+$$;
+
+revoke all on function public.revoke_employee_assignment(uuid) from public;
+grant execute on function public.revoke_employee_assignment(uuid) to authenticated;
+
+create or replace function public.revoke_employee_access(
+  p_employee_id uuid,
+  p_company_id uuid default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_company_id is null then
+    delete from public.company_employees
+    where employee_id = p_employee_id;
+
+    update public.profiles
+    set company_id = null
+    where id = p_employee_id;
+  else
+    delete from public.company_employees
+    where employee_id = p_employee_id
+      and company_id = p_company_id;
+
+    update public.profiles
+    set company_id = null
+    where id = p_employee_id
+      and company_id = p_company_id;
+  end if;
+end;
+$$;
+
+revoke all on function public.revoke_employee_access(uuid, uuid) from public;
+grant execute on function public.revoke_employee_access(uuid, uuid) to authenticated;
 
 drop policy if exists "Users can read authorized company vouchers" on public.vouchers;
 create policy "Users can read authorized company vouchers"

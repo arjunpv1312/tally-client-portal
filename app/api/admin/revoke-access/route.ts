@@ -71,33 +71,24 @@ async function revokeAccess(request: Request) {
   }
 
   if (assignmentId) {
-    const { error } = await supabase
-      .from("company_employees")
-      .delete()
-      .eq("id", assignmentId);
+    const { error } = await supabase.rpc("revoke_employee_assignment", {
+      p_assignment_id: assignmentId,
+    });
     if (error) {
       return jsonError(`Unable to revoke assignment: ${error.message}`, 500);
     }
     return Response.json({ success: true });
   }
 
-  let deleteQuery = supabase.from("company_employees").delete();
-  deleteQuery = companyId
-    ? deleteQuery.eq("company_id", companyId)
-    : deleteQuery;
-  const { error: assignmentError } = await deleteQuery.eq("employee_id", userId);
+  const { error: assignmentError } = await supabase.rpc(
+    "revoke_employee_access",
+    {
+      p_employee_id: userId,
+      p_company_id: companyId || null,
+    },
+  );
   if (assignmentError) {
     return jsonError(`Unable to revoke company assignment: ${assignmentError.message}`, 500);
-  }
-
-  let profileQuery = supabase
-    .from("profiles")
-    .update({ company_id: null })
-    .eq("id", userId);
-  if (companyId) profileQuery = profileQuery.eq("company_id", companyId);
-  const { error: profileUpdateError } = await profileQuery;
-  if (profileUpdateError) {
-    return jsonError(`Unable to revoke client company access: ${profileUpdateError.message}`, 500);
   }
 
   return Response.json({ success: true });
