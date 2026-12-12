@@ -547,6 +547,73 @@ def _supabase_upsert(
     return compressed_bytes
 
 
+def _supabase_delete_missing_vouchers(
+    supabase_url: str,
+    service_key: str,
+    company_id: str,
+    from_date: date,
+    to_date: date,
+    current_voucher_ids: set[str],
+    retries: int,
+    timeout: int,
+) -> int:
+    query = urllib.parse.urlencode(
+        {
+            "select": "tally_voucher_id",
+            "company_id": f"eq.{company_id}",
+            "voucher_date": f"gte.{from_date.isoformat()}",
+            "limit": "10000",
+        }
+    )
+    # PostgREST accepts only a single comparison for each range parameter.
+    query += f"&voucher_date=lte.{to_date.isoformat()}"
+    request = urllib.request.Request(
+        f"{supabase_url.rstrip('/')}/rest/v1/vouchers?{query}",
+        headers={
+            "apikey": service_key,
+            "Authorization": f"Bearer {service_key}",
+            "Accept": "application/json",
+        },
+        method="GET",
+    )
+    response = _http_request(request, retries, timeout)
+    existing_rows = json.loads(response.decode("utf-8")) if response else []
+    if not isinstance(existing_rows, list):
+        raise SyncError("Unable to verify vouchers removed from Tally.")
+
+    missing_ids = sorted(
+        {
+            str(row["tally_voucher_id"]).strip()
+            for row in existing_rows
+            if isinstance(row, dict)
+            and str(row.get("tally_voucher_id") or "").strip()
+            not in current_voucher_ids
+        }
+    )
+    deleted = 0
+    headers = {
+        "apikey": service_key,
+        "Authorization": f"Bearer {service_key}",
+        "Content-Type": "application/json",
+        "Prefer": "return=minimal",
+    }
+    for tally_id in missing_ids:
+        delete_query = urllib.parse.urlencode(
+            {
+                "company_id": f"eq.{company_id}",
+                "tally_voucher_id": f"eq.{tally_id}",
+            }
+        )
+        delete_request = urllib.request.Request(
+            f"{supabase_url.rstrip('/')}/rest/v1/vouchers?{delete_query}",
+            headers=headers,
+            method="DELETE",
+        )
+        _http_request(delete_request, retries, timeout)
+        deleted += 1
+    return deleted
+
+
 def _voucher_row(company_id: str, voucher: Voucher) -> dict[str, Any]:
     return {
         "company_id": company_id,
@@ -995,6 +1062,21 @@ def run_sync() -> tuple[int, int]:
             retries,
             timeout,
         )
+        deleted_voucher_count = _supabase_delete_missing_vouchers(
+            supabase_url,
+            service_key,
+            company_id,
+            from_date,
+            to_date,
+            {voucher["tally_voucher_id"] for voucher in voucher_rows},
+            retries,
+            timeout,
+        )
+        if deleted_voucher_count:
+            logger.info(
+                "Removed %d vouchers no longer present in the Tally export.",
+                deleted_voucher_count,
+            )
         summary_rows = [
             _summary_row(company_id, summary, synced_at)
             for summary in summaries
