@@ -14,10 +14,11 @@ function redirectWithCookies(
   request: NextRequest,
   response: NextResponse,
   path: string,
+  search = "",
 ) {
   const destination = request.nextUrl.clone();
   destination.pathname = path;
-  destination.search = "";
+  destination.search = search;
 
   const redirectResponse = NextResponse.redirect(destination);
   for (const cookie of response.cookies.getAll()) {
@@ -80,9 +81,20 @@ export async function proxy(request: NextRequest) {
     }
     return response;
   } catch {
-    return NextResponse.json(
-      { error: "Access verification is temporarily unavailable. Please try again." },
-      { status: 503 },
+    const acceptsJson =
+      request.headers.get("accept")?.toLowerCase().includes("application/json") ??
+      false;
+    if (acceptsJson) {
+      return NextResponse.json(
+        { error: "Access verification is temporarily unavailable. Please try again." },
+        { status: 503 },
+      );
+    }
+    return redirectWithCookies(
+      request,
+      response,
+      "/login",
+      "?error=auth_unavailable",
     );
   }
 }

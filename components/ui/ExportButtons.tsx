@@ -12,10 +12,21 @@ type ExportButtonsProps = {
   reportTitle: string;
 };
 
-function csvCell(value: ExportValue) {
+export function csvCell(value: ExportValue) {
   let text = value == null ? "" : String(value);
-  if (/^[\s]*[=+\-@]/.test(text)) text = `'${text}`;
+  if (/^[\s\u0000-\u001F\u007F]*[=+\-@|]/.test(text) || /^[\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
   return `"${text.replaceAll('"', '""')}"`;
+}
+
+export function sanitizeExportFilename(filename: string) {
+  const withoutExtension = filename.trim().replace(/\.csv$/i, "");
+  const cleaned = withoutExtension
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/\.{2,}/g, ".")
+    .replace(/^[.-]+|[.-]+$/g, "");
+  return cleaned || "finora-export";
 }
 
 export function ExportButtons({
@@ -42,9 +53,9 @@ export function ExportButtons({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${filename}.csv`;
+    link.download = `${sanitizeExportFilename(filename)}.csv`;
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
