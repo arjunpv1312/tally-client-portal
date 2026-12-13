@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Search } from "lucide-react";
+import { formatInrCurrency } from "@/lib/format";
 
 export type DashboardVoucher = {
   id: string;
@@ -19,15 +20,6 @@ export type DashboardVoucher = {
 type VoucherTableProps = {
   vouchers: DashboardVoucher[];
 };
-
-function currency(value: number | string | null) {
-  const amount = Number(value ?? 0);
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(Number.isFinite(amount) ? amount : 0);
-}
 
 function displayDate(value: string | null | undefined) {
   if (!value) return "—";
@@ -202,7 +194,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
                       {voucher.party_name || voucher.narration || "—"}
                     </td>
                     <td className={`whitespace-nowrap px-5 ${cellPadding} text-right font-mono font-medium tabular-nums text-slate-900 dark:text-[#F8F4E8]`}>
-                      {currency(voucher.total_amount ?? voucher.amount)}
+                      {formatInrCurrency(voucher.total_amount ?? voucher.amount)}
                     </td>
                   </tr>
                 ))}
@@ -227,7 +219,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
                     </p>
                   </div>
                   <p className="shrink-0 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-finora-gold-light">
-                    {currency(voucher.total_amount ?? voucher.amount)}
+                    {formatInrCurrency(voucher.total_amount ?? voucher.amount)}
                   </p>
                 </div>
                 <span className="mt-3 inline-flex rounded-full bg-finora-gold/10 px-2.5 py-1 text-xs capitalize text-finora-gold-dark dark:text-finora-gold">

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { motion, useSpring, useTransform } from "framer-motion";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import { formatInrCurrency, formatInrNumber } from "@/lib/format";
 
 type AnimatedNumberProps = {
   value: number;
@@ -16,14 +17,8 @@ export function AnimatedNumber({
   const springValue = useSpring(value, { stiffness: 350, damping: 25 });
   const formattedValue = useTransform(springValue, (current) =>
     format === "currency"
-      ? new Intl.NumberFormat("en-IN", {
-          style: "currency",
-          currency: "INR",
-          maximumFractionDigits: 0,
-        }).format(current)
-      : new Intl.NumberFormat("en-IN", {
-          maximumFractionDigits: 0,
-        }).format(current),
+      ? formatInrCurrency(current)
+      : formatInrNumber(current),
   );
 
   useEffect(() => {

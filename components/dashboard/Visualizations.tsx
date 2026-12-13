@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import { formatInrCurrency, toFiniteNumber } from "@/lib/format";
 
 export type VoucherAnalyticsRow = {
   date?: string | null;
@@ -50,17 +51,12 @@ const chartTooltipStyle = {
   fontFamily: "var(--font-geist-mono)",
 };
 
-function numericValue(value: number | string | null | undefined): number {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
 function categoryAmounts(voucher: VoucherAnalyticsRow) {
   const type = (voucher.voucher_type ?? "").trim().toLowerCase();
-  const total = numericValue(voucher.total_amount ?? voucher.amount);
-  const sales = numericValue(voucher.sales_amount);
-  const purchases = numericValue(voucher.purchase_amount);
-  const expenses = numericValue(voucher.expense_amount);
+  const total = toFiniteNumber(voucher.total_amount ?? voucher.amount);
+  const sales = toFiniteNumber(voucher.sales_amount);
+  const purchases = toFiniteNumber(voucher.purchase_amount);
+  const expenses = toFiniteNumber(voucher.expense_amount);
 
   return {
     sales: sales || (type === "sales" ? total : 0),
@@ -134,7 +130,7 @@ export function FinancialVisualizations({
     const party = voucher.party_name?.trim();
     if (!party) return grouped;
     const value = Math.abs(
-      numericValue(voucher.total_amount ?? voucher.amount),
+      toFiniteNumber(voucher.total_amount ?? voucher.amount),
     );
     grouped.set(party, (grouped.get(party) ?? 0) + value);
     return grouped;
@@ -167,11 +163,7 @@ export function FinancialVisualizations({
               <Tooltip
                 cursor={{ fill: "rgba(229, 195, 101, 0.08)" }}
                 formatter={(value) =>
-                  new Intl.NumberFormat("en-IN", {
-                    style: "currency",
-                    currency: "INR",
-                    maximumFractionDigits: 0,
-                  }).format(Number(value))
+                  formatInrCurrency(value as number | string | null | undefined)
                 }
                 contentStyle={chartTooltipStyle}
               />

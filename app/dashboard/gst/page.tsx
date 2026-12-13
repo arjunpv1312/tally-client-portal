@@ -14,6 +14,7 @@ import { ExportButtons } from "@/components/ui/ExportButtons";
 import { NetworkStatusPill } from "@/components/ui/NetworkStatusPill";
 import { NetworkErrorState } from "@/components/ui/NetworkErrorState";
 import { DelayedSkeleton } from "@/components/ui/DelayedSkeleton";
+import { formatInrCurrency, toFiniteNumber } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase";
 import { mergeLocalVault, readLocalVault } from "@/lib/cache/localVault";
 
@@ -36,19 +37,6 @@ type MonthTotals = {
   inputSgst: number;
   inputIgst: number;
 };
-
-function numericValue(value: number | string | null) {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function currency(value: number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value);
-}
 
 function formatMonth(month: string) {
   const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(month.trim());
@@ -81,13 +69,13 @@ function summarizeGstMonths(vouchers: readonly GstVoucher[]): MonthTotals[] {
       inputIgst: 0,
     };
     if (voucher.voucher_type === "sales") {
-      current.outputCgst += numericValue(voucher.cgst_amount);
-      current.outputSgst += numericValue(voucher.sgst_amount);
-      current.outputIgst += numericValue(voucher.igst_amount);
+      current.outputCgst += toFiniteNumber(voucher.cgst_amount);
+      current.outputSgst += toFiniteNumber(voucher.sgst_amount);
+      current.outputIgst += toFiniteNumber(voucher.igst_amount);
     } else if (voucher.voucher_type === "purchase") {
-      current.inputCgst += numericValue(voucher.cgst_amount);
-      current.inputSgst += numericValue(voucher.sgst_amount);
-      current.inputIgst += numericValue(voucher.igst_amount);
+      current.inputCgst += toFiniteNumber(voucher.cgst_amount);
+      current.inputSgst += toFiniteNumber(voucher.sgst_amount);
+      current.inputIgst += toFiniteNumber(voucher.igst_amount);
     }
     grouped.set(month, current);
   }
@@ -334,7 +322,7 @@ export default function GstReportPage() {
                   >
                     <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
                     <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                      {currency(Number(value))}
+                      {formatInrCurrency(Number(value))}
                     </p>
                   </article>
                 ))}
@@ -353,10 +341,10 @@ export default function GstReportPage() {
                     <div key={String(tax)} className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
                       <h3 className="font-medium">{tax}</h3>
                       <p className="mt-2 font-mono text-sm tabular-nums text-slate-500 dark:text-slate-400">
-                        Output: {currency(Number(output))}
+                        Output: {formatInrCurrency(Number(output))}
                       </p>
                       <p className="font-mono text-sm tabular-nums text-slate-500 dark:text-slate-400">
-                        Input: {currency(Number(input))}
+                        Input: {formatInrCurrency(Number(input))}
                       </p>
                     </div>
                   ))}
@@ -385,7 +373,7 @@ export default function GstReportPage() {
                         <div key={month.month}>
                           <div className="mb-1 flex justify-between gap-3 text-sm">
                             <span>{formatMonth(month.month)}</span>
-                            <span className="font-mono font-medium tabular-nums">{currency(liability)}</span>
+                            <span className="font-mono font-medium tabular-nums">{formatInrCurrency(liability)}</span>
                           </div>
                           <div
                             className="h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"

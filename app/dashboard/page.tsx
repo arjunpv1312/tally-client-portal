@@ -34,6 +34,7 @@ import { computeForecastWorker } from "@/lib/analytics/workerBridge";
 import type { CashForecast } from "@/lib/analytics/forecasting";
 import { mergeLocalVault, readLocalVault } from "@/lib/cache/localVault";
 import { IntegrityBadge } from "@/components/ui/IntegrityBadge";
+import { formatInrCurrency, toFiniteNumber } from "@/lib/format";
 import { getBrowserSupabase, getSupabase } from "@/lib/supabase";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -92,11 +93,6 @@ type DashboardData = {
   voucherWarning: string | null;
   voucherTruncated: boolean;
 };
-
-function numericValue(value: number | string): number {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
 
 function formatPeriod(value: string): string {
   const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(value.trim());
@@ -300,9 +296,9 @@ async function fetchDashboardData(
       net_profit: net_profit ?? 0,
       gst_payable:
         gst_payable ??
-        numericValue(cgst_payable ?? cgst_amount ?? 0) +
-          numericValue(sgst_payable ?? sgst_amount ?? 0) +
-          numericValue(igst_payable ?? igst_amount ?? 0),
+        toFiniteNumber(cgst_payable ?? cgst_amount ?? 0) +
+          toFiniteNumber(sgst_payable ?? sgst_amount ?? 0) +
+          toFiniteNumber(igst_payable ?? igst_amount ?? 0),
       gst_input: gst_input ?? 0,
       cash_in_hand,
       bank_balance,
@@ -399,15 +395,15 @@ export default function DashboardPage() {
       const summaryRows = summaries.map((summary) => ({
         month: summary.period_start.slice(0, 7),
         period: formatPeriod(summary.period_start),
-        sales: numericValue(summary.total_sales),
-        purchases: numericValue(summary.total_purchases),
-        totalExpenses: numericValue(summary.total_expenses),
+        sales: toFiniteNumber(summary.total_sales),
+        purchases: toFiniteNumber(summary.total_purchases),
+        totalExpenses: toFiniteNumber(summary.total_expenses),
         expenses:
-          numericValue(summary.total_purchases) +
-          numericValue(summary.total_expenses),
-        net_profit: numericValue(summary.net_profit),
-        gst_payable: numericValue(summary.gst_payable),
-        gst_input: numericValue(summary.gst_input),
+          toFiniteNumber(summary.total_purchases) +
+          toFiniteNumber(summary.total_expenses),
+        net_profit: toFiniteNumber(summary.net_profit),
+        gst_payable: toFiniteNumber(summary.gst_payable),
+        gst_input: toFiniteNumber(summary.gst_input),
       }));
       const existingMonths = new Set(summaryRows.map((row) => row.month));
       const voucherRows = aggregateVoucherMonths(dashboard?.vouchers ?? [])
@@ -493,7 +489,7 @@ export default function DashboardPage() {
         Voucher: voucher.voucher_number ?? "",
         Type: voucher.voucher_type,
         Party: voucher.party_name ?? voucher.narration ?? "",
-        Amount: numericValue(
+        Amount: toFiniteNumber(
           voucher.total_amount ?? voucher.amount ?? 0,
         ),
       })),
@@ -721,11 +717,7 @@ export default function DashboardPage() {
                         {label}
                       </p>
                       <p className="mt-2 font-mono text-xl font-semibold tabular-nums text-slate-900 dark:text-[#F8F4E8]">
-                        {new Intl.NumberFormat("en-IN", {
-                          style: "currency",
-                          currency: "INR",
-                          maximumFractionDigits: 0,
-                        }).format(Number(value))}
+                        {formatInrCurrency(Number(value))}
                       </p>
                     </article>
                   ))}
@@ -752,7 +744,7 @@ export default function DashboardPage() {
                       </p>
                     </div>
                     <p className="rounded-full border border-finora-gold/25 bg-finora-gold/10 px-3 py-1 text-xs font-medium text-finora-gold-dark dark:text-finora-gold">
-                      GST reserve {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(forecast.gstNetLiabilityReserve.expected)}
+                      GST reserve {formatInrCurrency(forecast.gstNetLiabilityReserve.expected)}
                     </p>
                   </div>
                   <div className="mt-4 h-72">

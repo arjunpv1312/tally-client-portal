@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, X } from "lucide-react";
+import { formatInrCurrency, toFiniteNumber } from "@/lib/format";
 import { getBrowserSupabase } from "@/lib/supabase";
 import {
   aggregateVoucherMonths,
@@ -37,19 +38,6 @@ type CompanyDashboardPreviewProps = {
   company: { id: string; name: string };
   onClose: () => void;
 };
-
-function amount(value: number | string | null) {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function currency(value: number) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value);
-}
 
 export function CompanyDashboardPreview({
   company,
@@ -178,10 +166,10 @@ export function CompanyDashboardPreview({
       );
       const summaryData = summaries.map((summary) => ({
         period: summary.period_start?.slice(0, 7) ?? "",
-        sales: amount(summary.total_sales),
-        purchases: amount(summary.total_purchases),
-        expenses: amount(summary.total_expenses),
-        netProfit: amount(summary.net_profit),
+        sales: toFiniteNumber(summary.total_sales),
+        purchases: toFiniteNumber(summary.total_purchases),
+        expenses: toFiniteNumber(summary.total_expenses),
+        netProfit: toFiniteNumber(summary.net_profit),
       }));
       const voucherFallback = aggregateVoucherMonths(vouchers)
         .filter((month) => !summaryMonths.has(month.period))
@@ -263,7 +251,7 @@ export function CompanyDashboardPreview({
                 <article key={String(label)} className="rounded-xl border border-white/10 bg-white/5 p-4">
                   <p className="text-sm text-slate-400">{label}</p>
                   <p className="mt-2 font-mono text-xl font-semibold tabular-nums text-amber-200">
-                    {currency(Number(value))}
+                    {formatInrCurrency(Number(value))}
                   </p>
                 </article>
               ))}
@@ -304,7 +292,7 @@ export function CompanyDashboardPreview({
                         <td className="px-4 py-3">{voucher.party_name ?? "—"}</td>
                         <td className="px-4 py-3 text-right">
                           <span className="font-mono tabular-nums">
-                            {currency(amount(voucher.total_amount ?? voucher.amount))}
+                            {formatInrCurrency(voucher.total_amount ?? voucher.amount)}
                           </span>
                         </td>
                       </tr>
