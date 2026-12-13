@@ -198,13 +198,36 @@ def parse_daybook_xml(
     )
 
 
+class _SafeXmlStream:
+    """Reject DTD and entity declarations in O(1) memory while streaming XML."""
+
+    _FORBIDDEN_TOKENS = (b"<!doctype", b"<!entity")
+
+    def __init__(self, stream: BinaryIO) -> None:
+        self._stream = stream
+        self._tail = b""
+
+    def read(self, size: int = -1) -> bytes:
+        chunk = self._stream.read(size)
+        if not chunk:
+            return chunk
+        normalized = chunk.replace(b"\x00", b"").lower()
+        combined = self._tail + normalized
+        if any(token in combined for token in self._FORBIDDEN_TOKENS):
+            raise SyncError(
+                "Tally XML responses containing DTD or entity declarations are not allowed."
+            )
+        self._tail = combined[-16:]
+        return chunk
+
+
 def parse_daybook_xml_stream(
     xml_stream: BinaryIO,
     expense_ledger_names: set[str] | None = None,
 ) -> list[Voucher]:
     """Stream a Tally XML export in constant memory while preserving O(N) deduplication."""
     try:
-        parser = ET.iterparse(xml_stream, events=("end",))
+        parser = ET.iterparse(_SafeXmlStream(xml_stream), events=("end",))
     except (ET.ParseError, OSError) as error:
         raise SyncError("Tally returned malformed or unreadable XML.") from error
 
@@ -680,7 +703,7 @@ def _start_sync_run(
             "apikey": service_key,
             "Authorization": f"Bearer {service_key}",
             "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates,return=representation",
+            "Prefer": "return=representation",
         },
         method="POST",
     )
@@ -904,6 +927,30 @@ def validate_configuration() -> None:
     _required_environment("TALLY_COMPANY_NAME")
 
 
+def _resolve_sync_window(today: date | None = None) -> tuple[date, date, bool]:
+    current_day = today or date.today()
+    fiscal_year_start = date(
+        current_day.year if current_day.month >= 4 else current_day.year - 1,
+        4,
+        1,
+    )
+    has_manual_from = bool(os.environ.get("TALLY_SYNC_FROM_DATE"))
+    has_manual_to = bool(os.environ.get("TALLY_SYNC_TO_DATE"))
+    to_date = _date_from_environment("TALLY_SYNC_TO_DATE", current_day)
+    if has_manual_from:
+        from_date = _date_from_environment("TALLY_SYNC_FROM_DATE", fiscal_year_start)
+    else:
+        state_date = _read_sync_state()
+        if state_date is not None:
+            overlap_start = state_date - timedelta(days=1)
+            from_date = min(max(overlap_start, fiscal_year_start), to_date)
+        else:
+            from_date = fiscal_year_start
+    if from_date > to_date:
+        raise SyncError("TALLY_SYNC_FROM_DATE must not be after TALLY_SYNC_TO_DATE.")
+    return from_date, to_date, (not has_manual_from and not has_manual_to)
+
+
 def run_sync() -> tuple[int, int]:
     _load_env_file(Path(__file__).with_name(".env"))
     supabase_url_setting = (
@@ -925,21 +972,7 @@ def run_sync() -> tuple[int, int]:
         ) from error
     company_name = _required_environment("TALLY_COMPANY_NAME")
 
-    today = date.today()
-    fiscal_year_start = date(today.year if today.month >= 4 else today.year - 1, 4, 1)
-    if os.environ.get("TALLY_SYNC_FROM_DATE"):
-        from_date = _date_from_environment("TALLY_SYNC_FROM_DATE", fiscal_year_start)
-    else:
-        state_date = _read_sync_state()
-        from_date = (
-            state_date + timedelta(days=1)
-            if state_date is not None
-            else fiscal_year_start
-        )
-        from_date = max(from_date, fiscal_year_start)
-    to_date = _date_from_environment("TALLY_SYNC_TO_DATE", today)
-    if from_date > to_date:
-        raise SyncError("TALLY_SYNC_FROM_DATE must not be after TALLY_SYNC_TO_DATE.")
+    from_date, to_date, should_persist_state = _resolve_sync_window()
 
     try:
         retries = int(os.environ.get("TALLY_SYNC_RETRIES", "3"))
@@ -1012,7 +1045,8 @@ def run_sync() -> tuple[int, int]:
             retries,
             timeout,
         )
-        _write_sync_state(today)
+        if should_persist_state:
+            _write_sync_state(to_date)
         duration_ms = int((time.perf_counter() - started_monotonic) * 1000)
         _complete_sync_run(
             supabase_url,

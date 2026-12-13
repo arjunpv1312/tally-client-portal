@@ -19,6 +19,7 @@ from tally_sync import (
     _load_env_file,
     _http_request,
     _read_sync_state,
+    _resolve_sync_window,
     _summary_row,
     _write_sync_state,
     _supabase_upsert,
@@ -502,6 +503,90 @@ class TallySyncTests(unittest.TestCase):
             self.assertEqual(run_daemon(interval_seconds=1800), 0)
         self.assertEqual(sync.call_count, 2)
         stop_event.wait.assert_called_once_with(300)
+
+    def test_resolve_sync_window_supports_repeated_same_day_polls(self) -> None:
+        today = date(2026, 12, 13)
+        with patch.dict(os.environ, {}, clear=True):
+            with patch("tally_sync._read_sync_state", return_value=None):
+                self.assertEqual(
+                    _resolve_sync_window(today),
+                    (date(2026, 4, 1), date(2026, 12, 13), True),
+                )
+            with patch("tally_sync._read_sync_state", return_value=today):
+                self.assertEqual(
+                    _resolve_sync_window(today),
+                    (date(2026, 12, 12), date(2026, 12, 13), True),
+                )
+            april_first = date(2026, 4, 1)
+            with patch("tally_sync._read_sync_state", return_value=april_first):
+                self.assertEqual(
+                    _resolve_sync_window(april_first),
+                    (april_first, april_first, True),
+                )
+
+    def test_resolve_sync_window_manual_override_skips_state_persistence(self) -> None:
+        today = date(2026, 12, 13)
+        with patch.dict(
+            os.environ,
+            {"TALLY_SYNC_FROM_DATE": "2026-10-01", "TALLY_SYNC_TO_DATE": "2026-10-31"},
+            clear=True,
+        ):
+            self.assertEqual(
+                _resolve_sync_window(today),
+                (date(2026, 10, 1), date(2026, 10, 31), False),
+            )
+        with patch.dict(
+            os.environ,
+            {"TALLY_SYNC_FROM_DATE": "2026-11-01", "TALLY_SYNC_TO_DATE": "2026-10-31"},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(SyncError, "must not be after"):
+                _resolve_sync_window(today)
+
+    def test_rejects_xml_with_doctype_or_entity_declarations(self) -> None:
+        class ChunkedBytesIO:
+            def __init__(self, data: bytes, chunk_size: int = 4) -> None:
+                self._data = data
+                self._chunk_size = chunk_size
+                self._offset = 0
+
+            def read(self, size: int = -1) -> bytes:
+                limit = self._chunk_size if size < 0 else min(size, self._chunk_size)
+                chunk = self._data[self._offset : self._offset + limit]
+                self._offset += len(chunk)
+                return chunk
+
+        doctype_xml = b'<?xml version="1.0"?><!DOCTYPE foo><ENVELOPE></ENVELOPE>'
+        entity_xml = b'<?xml version="1.0"?><!ENTITY x "boom"><ENVELOPE></ENVELOPE>'
+        with self.assertRaisesRegex(SyncError, "DTD or entity"):
+            parse_daybook_xml(doctype_xml)
+        with self.assertRaisesRegex(SyncError, "DTD or entity"):
+            parse_daybook_xml_stream(ChunkedBytesIO(entity_xml))
+
+    def test_start_sync_run_treats_http_409_insert_as_active_conflict(self) -> None:
+        captured_headers: list[dict[str, str]] = []
+
+        def fake_request(request: Request, retries: int, timeout: int) -> bytes:
+            del retries, timeout
+            if request.get_method() == "GET":
+                return b"[]"
+            if request.get_method() == "POST":
+                captured_headers.append(dict(request.header_items()))
+                raise SyncError("Remote service returned HTTP 409.")
+            return b""
+
+        with patch("tally_sync._http_request", side_effect=fake_request):
+            with self.assertRaisesRegex(SyncError, "Another sync run is already active"):
+                _start_sync_run(
+                    "https://project.example",
+                    "service-key",
+                    "company-1",
+                    "worker-1",
+                    0,
+                    1,
+                )
+        self.assertEqual(len(captured_headers), 1)
+        self.assertEqual(captured_headers[0].get("Prefer"), "return=representation")
 
 
 if __name__ == "__main__":
