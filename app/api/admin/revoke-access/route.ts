@@ -1,6 +1,13 @@
 import "server-only";
 
-import { getAdminSupabase } from "@/lib/supabase-admin";
+import {
+  isValidUuid,
+  jsonError,
+  logAndJsonError,
+  parseJsonObject,
+  recordAdminAuditLog,
+  requireAdminContext,
+} from "@/lib/admin-api";
 
 type RevokeAccessRequest = {
   assignment_id?: unknown;
@@ -8,29 +15,36 @@ type RevokeAccessRequest = {
   company_id?: unknown;
 };
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function jsonError(error: string, status: number) {
-  return Response.json({ success: false, error }, { status });
-}
-
 async function revokeAccess(request: Request) {
-  const accessToken = request.headers
-    .get("authorization")
-    ?.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!accessToken) return jsonError("Authentication required.", 401);
+  const adminCheck = await requireAdminContext(request);
+  if (!adminCheck.ok) return adminCheck.response;
+  const { adminUserId, supabase } = adminCheck.context;
 
-  let parsedBody: unknown;
-  try {
-    parsedBody = await request.json();
-  } catch {
-    return jsonError("Request body must be valid JSON.", 400);
+  const parsed = await parseJsonObject(request);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.body as RevokeAccessRequest;
+
+  if (
+    body.assignment_id !== undefined &&
+    body.assignment_id !== null &&
+    typeof body.assignment_id !== "string"
+  ) {
+    return jsonError("assignment_id must be a valid UUID.", 400);
   }
-  if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) {
-    return jsonError("Request body must be a JSON object.", 400);
+  if (
+    body.user_id !== undefined &&
+    body.user_id !== null &&
+    typeof body.user_id !== "string"
+  ) {
+    return jsonError("user_id must be a valid UUID.", 400);
   }
-  const body = parsedBody as RevokeAccessRequest;
+  if (
+    body.company_id !== undefined &&
+    body.company_id !== null &&
+    typeof body.company_id !== "string"
+  ) {
+    return jsonError("company_id must be a valid UUID.", 400);
+  }
 
   const assignmentId =
     typeof body.assignment_id === "string" ? body.assignment_id.trim() : "";
@@ -38,36 +52,17 @@ async function revokeAccess(request: Request) {
   const companyId =
     typeof body.company_id === "string" ? body.company_id.trim() : "";
   if (assignmentId) {
-    if (!uuidPattern.test(assignmentId)) {
+    if (!isValidUuid(assignmentId)) {
       return jsonError("assignment_id must be a valid UUID.", 400);
     }
-  } else if (!userId || !uuidPattern.test(userId)) {
+  } else if (!userId || !isValidUuid(userId)) {
     return jsonError("Provide a valid assignment_id or user_id.", 400);
   }
   if (body.company_id !== undefined && body.company_id !== null && !companyId) {
     return jsonError("company_id must be a valid UUID.", 400);
   }
-  if (companyId && !uuidPattern.test(companyId)) {
+  if (companyId && !isValidUuid(companyId)) {
     return jsonError("company_id must be a valid UUID.", 400);
-  }
-
-  const supabase = getAdminSupabase();
-  const { data: authData, error: authError } =
-    await supabase.auth.getUser(accessToken);
-  if (authError || !authData.user) {
-    return jsonError("Your session is invalid or expired.", 401);
-  }
-  const { data: adminProfile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", authData.user.id)
-    .returns<{ role: string }[]>()
-    .maybeSingle();
-  if (profileError) {
-    return jsonError(`Unable to verify administrator access: ${profileError.message}`, 500);
-  }
-  if (adminProfile?.role !== "admin") {
-    return jsonError("Administrator access required.", 403);
   }
 
   if (assignmentId) {
@@ -75,8 +70,24 @@ async function revokeAccess(request: Request) {
       p_assignment_id: assignmentId,
     });
     if (error) {
-      return jsonError(`Unable to revoke assignment: ${error.message}`, 500);
+      return logAndJsonError(
+        "revoke employee assignment",
+        "Unable to revoke assignment.",
+        500,
+        error.message,
+      );
     }
+    await recordAdminAuditLog(supabase, {
+      actorId: adminUserId,
+      action: "admin_access_revoked",
+      entityType: "company_assignment",
+      entityId: assignmentId,
+      details: {
+        assignment_id: assignmentId,
+        user_id: null,
+        company_id: null,
+      },
+    });
     return Response.json({ success: true });
   }
 
@@ -88,8 +99,25 @@ async function revokeAccess(request: Request) {
     },
   );
   if (assignmentError) {
-    return jsonError(`Unable to revoke company assignment: ${assignmentError.message}`, 500);
+    return logAndJsonError(
+      "revoke employee access",
+      "Unable to revoke company access.",
+      500,
+      assignmentError.message,
+    );
   }
+
+  await recordAdminAuditLog(supabase, {
+    actorId: adminUserId,
+    action: "admin_access_revoked",
+    entityType: "user",
+    entityId: userId,
+    details: {
+      assignment_id: null,
+      user_id: userId,
+      company_id: companyId || null,
+    },
+  });
 
   return Response.json({ success: true });
 }
@@ -98,9 +126,11 @@ export async function POST(request: Request) {
   try {
     return await revokeAccess(request);
   } catch (error) {
-    return jsonError(
-      error instanceof Error ? error.message : "Unable to revoke company access.",
+    return logAndJsonError(
+      "revokeAccess unhandled error",
+      "Unable to revoke company access.",
       500,
+      error,
     );
   }
 }
