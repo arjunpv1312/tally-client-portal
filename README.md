@@ -302,7 +302,7 @@ On success, the worker prints a line in this format:
 Tally sync complete: <voucher-count> vouchers and <summary-count> monthly summaries upserted.
 ```
 
-The worker exports the Day Book from `http://localhost:9000`, validates XML and dates, upserts vouchers on `(company_id, tally_voucher_id)`, then upserts monthly summaries. Network failures are retried; credentials and voucher payloads are not printed. Re-running the sync uses the database uniqueness constraints to update existing records rather than creating duplicate vouchers.
+The worker exports the Day Book from `http://localhost:9000`, validates XML and dates, upserts vouchers on `(company_id, tally_voucher_id)`, then upserts monthly summaries. Network failures are retried; credentials and voucher payloads are not printed. Re-running the sync uses the database uniqueness constraints to update existing records rather than creating duplicate vouchers. Vouchers absent from an export are retained: automatic deletion is disabled because a partial or empty export cannot safely prove that source records were removed.
 
 ### Verify data in FINORA
 

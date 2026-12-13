@@ -604,6 +604,11 @@ declare
   target_employee_id uuid;
   target_company_id uuid;
 begin
+  if not public.is_admin() then
+    raise exception 'Administrator access required.'
+      using errcode = '42501';
+  end if;
+
   select employee_id, company_id
     into target_employee_id, target_company_id
   from public.company_employees
@@ -643,6 +648,11 @@ security definer
 set search_path = public
 as $$
 begin
+  if not public.is_admin() then
+    raise exception 'Administrator access required.'
+      using errcode = '42501';
+  end if;
+
   if p_company_id is null then
     delete from public.company_employees
     where employee_id = p_employee_id;

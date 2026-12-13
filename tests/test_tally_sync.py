@@ -22,7 +22,6 @@ from tally_sync import (
     _summary_row,
     _write_sync_state,
     _supabase_upsert,
-    _supabase_delete_missing_vouchers,
     _start_sync_run,
     _company_id_from_environment,
     _deduplicate_vouchers,
@@ -141,33 +140,6 @@ class TallySyncTests(unittest.TestCase):
         request = http_request.call_args.args[0]
         self.assertEqual(request.get_header("Content-encoding"), "gzip")
         self.assertEqual(transmitted, len(request.data))
-
-    def test_delete_missing_vouchers_removes_only_stale_tally_ids(self) -> None:
-        existing = [
-            {"tally_voucher_id": "keep-1"},
-            {"tally_voucher_id": "remove-1"},
-        ]
-        with patch(
-            "tally_sync._http_request",
-            side_effect=[json.dumps(existing).encode("utf-8"), b"", b""],
-        ) as http_request:
-            deleted = _supabase_delete_missing_vouchers(
-                "https://project.example",
-                "service-key",
-                "company-1",
-                date(2026, 10, 1),
-                date(2026, 10, 31),
-                {"keep-1"},
-                0,
-                1,
-            )
-        self.assertEqual(deleted, 1)
-        list_request = http_request.call_args_list[0].args[0]
-        self.assertEqual(list_request.get_method(), "GET")
-        final_delete = http_request.call_args_list[-1].args[0]
-        self.assertEqual(final_delete.get_method(), "DELETE")
-        self.assertIn("tally_voucher_id", final_delete.full_url)
-        self.assertIn("remove-1", final_delete.full_url)
 
     def test_start_sync_run_rejects_an_active_company_run(self) -> None:
         active_rows = json.dumps([{"id": "existing-run"}]).encode("utf-8")

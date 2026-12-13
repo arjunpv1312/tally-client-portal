@@ -73,7 +73,8 @@ def rest_request(
     payload: Any = None,
     query: dict[str, str] | None = None,
     prefer: str | None = None,
-    access_key: str | None = None,
+    api_key: str | None = None,
+    bearer_token: str | None = None,
 ) -> tuple[int, Any]:
     if not SUPABASE_URL or not SERVICE_KEY:
         raise VerificationError(
@@ -82,10 +83,10 @@ def rest_request(
     url = SUPABASE_URL + path
     if query:
         url += ("&" if "?" in url else "?") + urllib.parse.urlencode(query)
-    request_key = access_key or SERVICE_KEY
+    request_key = api_key or SERVICE_KEY
     headers = {
         "apikey": request_key,
-        "Authorization": f"Bearer {request_key}",
+        "Authorization": f"Bearer {bearer_token or request_key}",
         "Accept": "application/json",
     }
     if payload is not None:
@@ -750,7 +751,7 @@ def run_live_rls_check() -> None:
             "/auth/v1/token",
             payload={"email": email, "password": password},
             query={"grant_type": "password"},
-            access_key=ANON_KEY,
+            api_key=ANON_KEY,
         )
         if login_status not in {200, 201} or not isinstance(login, dict):
             if login_status == 401:
@@ -776,7 +777,8 @@ def run_live_rls_check() -> None:
                 "company_id": f"eq.{company_ids[0]}",
                 "limit": "100",
             },
-            access_key=access_token,
+            api_key=ANON_KEY,
+            bearer_token=access_token,
         )
         cross_status, cross_rows = rest_request(
             "GET",
@@ -786,7 +788,8 @@ def run_live_rls_check() -> None:
                 "company_id": f"eq.{company_ids[1]}",
                 "limit": "100",
             },
-            access_key=access_token,
+            api_key=ANON_KEY,
+            bearer_token=access_token,
         )
         if (
             assigned_status != 200
@@ -802,7 +805,8 @@ def run_live_rls_check() -> None:
             "/rest/v1/employee_work_logs",
             payload={"user_id": employee_id, "company_id": company_ids[0]},
             prefer="return=representation",
-            access_key=access_token,
+            api_key=ANON_KEY,
+            bearer_token=access_token,
         )
         if work_status not in {200, 201} or not isinstance(work_logs, list) or not work_logs:
             raise VerificationError("Employee work-log creation was blocked.")
@@ -814,7 +818,8 @@ def run_live_rls_check() -> None:
             payload={"completed_tasks": ["RLS task"], "pending_work": ["None"]},
             query={"id": f"eq.{work_log_id}", "logout_time": "is.null"},
             prefer="return=representation",
-            access_key=access_token,
+            api_key=ANON_KEY,
+            bearer_token=access_token,
         )
         if task_status not in {200, 204}:
             raise VerificationError("Employee task update was blocked.")
@@ -825,7 +830,8 @@ def run_live_rls_check() -> None:
             payload={"login_time": "2026-12-11T00:00:00Z"},
             query={"id": f"eq.{work_log_id}"},
             prefer="return=representation",
-            access_key=access_token,
+            api_key=ANON_KEY,
+            bearer_token=access_token,
         )
         if protected_status in {200, 204}:
             raise VerificationError(
@@ -841,7 +847,8 @@ def run_live_rls_check() -> None:
             },
             query={"id": f"eq.{work_log_id}", "logout_time": "is.null"},
             prefer="return=representation",
-            access_key=access_token,
+            api_key=ANON_KEY,
+            bearer_token=access_token,
         )
         if close_status not in {200, 204}:
             raise VerificationError("Employee work-log closure was blocked.")
@@ -852,7 +859,8 @@ def run_live_rls_check() -> None:
             payload={"completed_tasks": ["Attempt after close"]},
             query={"id": f"eq.{work_log_id}"},
             prefer="return=representation",
-            access_key=access_token,
+            api_key=ANON_KEY,
+            bearer_token=access_token,
         )
         if post_close_status in {200, 204}:
             raise VerificationError(

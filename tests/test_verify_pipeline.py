@@ -9,6 +9,7 @@ from scripts.verify_pipeline import (
     contains_test_marker,
     run_live_rls_check,
     run_data_integrity_audit,
+    rest_request,
 )
 
 
@@ -60,6 +61,28 @@ class VerifyPipelineTests(unittest.TestCase):
             ):
                 run_live_rls_check()
         rest_request.assert_not_called()
+
+    def test_user_rest_request_keeps_anon_api_key_and_user_bearer_separate(self) -> None:
+        response = unittest.mock.Mock()
+        response.__enter__ = unittest.mock.Mock(return_value=response)
+        response.__exit__ = unittest.mock.Mock(return_value=False)
+        response.status = 200
+        response.read.return_value = b"[]"
+        with (
+            patch("scripts.verify_pipeline.SUPABASE_URL", "https://project.example"),
+            patch("scripts.verify_pipeline.SERVICE_KEY", "service-key"),
+            patch("scripts.verify_pipeline.urllib.request.urlopen", return_value=response) as urlopen,
+        ):
+            rest_request(
+                "GET",
+                "/rest/v1/vouchers",
+                api_key="anon-key",
+                bearer_token="user-access-token",
+            )
+
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.get_header("Apikey"), "anon-key")
+        self.assertEqual(request.get_header("Authorization"), "Bearer user-access-token")
 
     def test_schema_enables_rls_and_defines_role_policies(self) -> None:
         root = Path(__file__).resolve().parent.parent
@@ -200,6 +223,10 @@ console.log("role-route contract passed");
         self.assertIn("sync_runs_one_running_per_company_idx", schema)
         self.assertIn("revoke_employee_assignment", schema)
         self.assertIn("revoke_employee_access", schema)
+        self.assertEqual(
+            schema.count("if not public.is_admin() then"),
+            2,
+        )
         self.assertIn("revoke_employee_assignment", revoke_route)
         self.assertIn("revoke_employee_access", revoke_route)
 
