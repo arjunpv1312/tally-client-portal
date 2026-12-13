@@ -76,6 +76,9 @@ type VoucherRow = {
   sales_amount?: number | string | null;
   purchase_amount?: number | string | null;
   expense_amount?: number | string | null;
+  cgst_amount?: number | string | null;
+  sgst_amount?: number | string | null;
+  igst_amount?: number | string | null;
   voucher_date?: string | null;
 };
 
@@ -87,6 +90,7 @@ type DashboardData = {
   vouchers: VoucherRow[];
   summaryWarning: string | null;
   voucherWarning: string | null;
+  voucherTruncated: boolean;
 };
 
 function numericValue(value: number | string): number {
@@ -95,11 +99,18 @@ function numericValue(value: number | string): number {
 }
 
 function formatPeriod(value: string): string {
-  const [year, month] = value.split("-").map(Number);
+  const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(value.trim());
+  if (!match) return value || "Unknown";
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) return value || "Unknown";
+  const date = new Date(Date.UTC(year, month - 1, 1));
+  if (Number.isNaN(date.getTime())) return value || "Unknown";
   return new Intl.DateTimeFormat("en-IN", {
     month: "short",
     year: "numeric",
-  }).format(new Date(year, month - 1, 1));
+    timeZone: "UTC",
+  }).format(date);
 }
 
 async function fetchDashboardData(
@@ -132,21 +143,18 @@ async function fetchDashboardData(
       .returns<{ name: string }[]>()
       .maybeSingle(),
   ]);
-  const voucherQuery = (
-    columns: string,
-    orderColumn: string,
-    dateColumn: string,
-    pageOffset: number,
-  ) => {
-    const query = supabase
+  const voucherQuery = (pageOffset: number) =>
+    supabase
       .from("vouchers")
-      .select(columns)
+      .select(
+        "id, total_amount, amount, sales_amount, purchase_amount, expense_amount, cgst_amount, sgst_amount, igst_amount, party_name, voucher_type, date, voucher_date, voucher_number, narration, updated_at",
+      )
       .eq("company_id", profile.company_id)
-      .gte(dateColumn, startDate)
-      .lte(dateColumn, endDate)
-      .order(orderColumn, { ascending: false })
-      .range(pageOffset, pageOffset + 499);
-    return query.returns<
+      .gte("voucher_date", startDate)
+      .lte("voucher_date", endDate)
+      .order("voucher_date", { ascending: false })
+      .range(pageOffset, pageOffset + 499)
+      .returns<
         {
           id: string;
           total_amount?: number | string | null;
@@ -154,6 +162,9 @@ async function fetchDashboardData(
           sales_amount?: number | string | null;
           purchase_amount?: number | string | null;
           expense_amount?: number | string | null;
+          cgst_amount?: number | string | null;
+          sgst_amount?: number | string | null;
+          igst_amount?: number | string | null;
           party_name?: string | null;
           voucher_type?: string | null;
           date?: string | null;
@@ -163,63 +174,47 @@ async function fetchDashboardData(
           updated_at?: string | null;
         }[]
       >();
-  };
-  const voucherVariants = [
-    {
-      columns:
-        "id, total_amount, amount, sales_amount, purchase_amount, expense_amount, party_name, voucher_type, date, voucher_date, voucher_number, narration, updated_at",
-      orderColumn: "date",
-      dateColumn: "voucher_date",
-    },
-  ];
-  let voucherRows: VoucherRow[] = [];
+  const voucherRows: VoucherRow[] = [];
   let voucherWarning: string | null = null;
-  for (const variant of voucherVariants) {
-    try {
-      voucherRows = [];
-      voucherWarning = null;
-      let pageOffset = 0;
-      let variantError: string | null = null;
-      while (pageOffset < 5000) {
-        const result = await voucherQuery(
-          variant.columns,
-          variant.orderColumn,
-          variant.dateColumn,
-          pageOffset,
-        );
-        if (result.error) {
-          variantError = result.error.message;
-          break;
-        }
-        const pageRows = (result.data ?? []).map((voucher) => ({
-          id: voucher.id,
-          date: voucher.date ?? voucher.voucher_date ?? null,
-          updated_at: voucher.updated_at ?? null,
-          voucher_number: voucher.voucher_number ?? null,
-          voucher_type: voucher.voucher_type ?? "unknown",
-          party_name: voucher.party_name ?? null,
-          narration: voucher.narration ?? null,
-          total_amount: voucher.total_amount ?? null,
-          amount: voucher.amount ?? null,
-          sales_amount: voucher.sales_amount ?? null,
-          purchase_amount: voucher.purchase_amount ?? null,
-          expense_amount: voucher.expense_amount ?? null,
-        }));
-        voucherRows.push(...pageRows);
-        if (pageRows.length < 500) break;
-        pageOffset += 500;
-      }
-      if (!variantError) {
-        voucherWarning = null;
+  let voucherTruncated = false;
+  try {
+    let pageOffset = 0;
+    while (pageOffset < 5000) {
+      const result = await voucherQuery(pageOffset);
+      if (result.error) {
+        voucherWarning = result.error.message;
         break;
       }
-      voucherWarning = variantError;
-    } catch (voucherError) {
-      voucherWarning =
-        voucherError instanceof Error
-          ? voucherError.message
-          : "Unable to load voucher data.";
+      const pageRows = (result.data ?? []).map((voucher) => ({
+        id: voucher.id,
+        date: voucher.date ?? voucher.voucher_date ?? null,
+        voucher_date: voucher.voucher_date ?? voucher.date ?? null,
+        updated_at: voucher.updated_at ?? null,
+        voucher_number: voucher.voucher_number ?? null,
+        voucher_type: voucher.voucher_type ?? "unknown",
+        party_name: voucher.party_name ?? null,
+        narration: voucher.narration ?? null,
+        total_amount: voucher.total_amount ?? null,
+        amount: voucher.amount ?? null,
+        sales_amount: voucher.sales_amount ?? null,
+        purchase_amount: voucher.purchase_amount ?? null,
+        expense_amount: voucher.expense_amount ?? null,
+        cgst_amount: voucher.cgst_amount ?? null,
+        sgst_amount: voucher.sgst_amount ?? null,
+        igst_amount: voucher.igst_amount ?? null,
+      }));
+      voucherRows.push(...pageRows);
+      if (pageRows.length < 500) break;
+      pageOffset += 500;
     }
+    if (!voucherWarning && voucherRows.length >= 5000) {
+      voucherTruncated = true;
+    }
+  } catch (voucherError) {
+    voucherWarning =
+      voucherError instanceof Error
+        ? voucherError.message
+        : "Unable to load voucher data.";
   }
   const summaryQuery = (
     columns: string,
@@ -344,6 +339,7 @@ async function fetchDashboardData(
     vouchers: voucherRows,
     summaryWarning,
     voucherWarning,
+    voucherTruncated,
   };
 }
 
@@ -527,6 +523,7 @@ export default function DashboardPage() {
         vouchers: (cached.vouchers as VoucherRow[]) ?? [],
         summaryWarning: null,
         voucherWarning: null,
+        voucherTruncated: false,
       });
       setSyncRuns((cached.sync_runs as typeof syncRuns) ?? []);
     })();
@@ -800,6 +797,14 @@ export default function DashboardPage() {
                   className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
                 >
                   Recent voucher data is unavailable: {dashboard.voucherWarning}
+                </p>
+              ) : null}
+              {dashboard?.voucherTruncated ? (
+                <p
+                  role="status"
+                  className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+                >
+                  Showing the latest 5,000 vouchers in this range. Narrow the date filter for complete voucher analytics and exports.
                 </p>
               ) : null}
               {realtimeError ? (

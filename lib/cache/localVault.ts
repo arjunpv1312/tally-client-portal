@@ -5,6 +5,7 @@
  */
 export type VaultSnapshot<T = unknown> = {
   vouchers: T[];
+  gst_vouchers?: T[];
   financial_summaries: T[];
   sync_runs: T[];
   lastDeltaCursor: string | null;
@@ -77,22 +78,25 @@ export async function writeLocalVault<T = unknown>(
 
 export async function mergeLocalVault<T extends { id?: string }>(
   companyId: string,
-  collection: "vouchers" | "financial_summaries" | "sync_runs",
+  collection: "vouchers" | "gst_vouchers" | "financial_summaries" | "sync_runs",
   rows: T[],
   lastDeltaCursor: string | null = null,
 ): Promise<VaultSnapshot<T>> {
   const existing = (await readLocalVault<T>(companyId)) ?? {
     vouchers: [],
+    gst_vouchers: [],
     financial_summaries: [],
     sync_runs: [],
     lastDeltaCursor: null,
   };
   const byId = new Map<string, T>();
-  for (const row of existing[collection] as T[]) {
+  for (const row of (existing[collection] as T[] | undefined) ?? []) {
     if (row.id) byId.set(row.id, row);
   }
   for (const row of rows) {
-    if (row.id) byId.set(row.id, row);
+    if (!row.id) continue;
+    const previous = byId.get(row.id);
+    byId.set(row.id, previous ? { ...previous, ...row } : row);
   }
   const merged = {
     ...existing,

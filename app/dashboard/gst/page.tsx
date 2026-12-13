@@ -51,11 +51,49 @@ function currency(value: number) {
 }
 
 function formatMonth(month: string) {
-  const [year, value] = month.split("-").map(Number);
+  const match = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(month.trim());
+  if (!match) return month || "Unknown";
+  const year = Number(match[1]);
+  const value = Number(match[2]);
+  if (value < 1 || value > 12) return month || "Unknown";
+  const date = new Date(Date.UTC(year, value - 1, 1));
+  if (Number.isNaN(date.getTime())) return month || "Unknown";
   return new Intl.DateTimeFormat("en-IN", {
     month: "short",
     year: "numeric",
-  }).format(new Date(year, value - 1, 1));
+    timeZone: "UTC",
+  }).format(date);
+}
+
+function summarizeGstMonths(vouchers: readonly GstVoucher[]): MonthTotals[] {
+  const grouped = new Map<string, MonthTotals>();
+  for (const voucher of vouchers) {
+    if (!voucher.voucher_date) continue;
+    const month = voucher.voucher_date.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(month)) continue;
+    const current = grouped.get(month) ?? {
+      month,
+      outputCgst: 0,
+      outputSgst: 0,
+      outputIgst: 0,
+      inputCgst: 0,
+      inputSgst: 0,
+      inputIgst: 0,
+    };
+    if (voucher.voucher_type === "sales") {
+      current.outputCgst += numericValue(voucher.cgst_amount);
+      current.outputSgst += numericValue(voucher.sgst_amount);
+      current.outputIgst += numericValue(voucher.igst_amount);
+    } else if (voucher.voucher_type === "purchase") {
+      current.inputCgst += numericValue(voucher.cgst_amount);
+      current.inputSgst += numericValue(voucher.sgst_amount);
+      current.inputIgst += numericValue(voucher.igst_amount);
+    }
+    grouped.set(month, current);
+  }
+  return [...grouped.values()].sort((left, right) =>
+    left.month.localeCompare(right.month),
+  );
 }
 
 export default function GstReportPage() {
@@ -63,6 +101,8 @@ export default function GstReportPage() {
   const [months, setMonths] = useState<MonthTotals[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reloadVersion, setReloadVersion] = useState(0);
+  const [truncationWarning, setTruncationWarning] = useState("");
   const [lastVerifiedAt, setLastVerifiedAt] = useState<string | null>(null);
   const [voucherCount, setVoucherCount] = useState(0);
 
@@ -72,6 +112,7 @@ export default function GstReportPage() {
     async function load() {
       setLoading(true);
       setError("");
+      setTruncationWarning("");
       try {
         const supabase = getSupabase();
         const { data: userData, error: userError } =
@@ -91,33 +132,12 @@ export default function GstReportPage() {
         }
 
         const cached = await readLocalVault<GstVoucher>(profile.company_id);
-        if (!cancelled && cached?.vouchers.length) {
-          const grouped = new Map<string, MonthTotals>();
-          for (const voucher of cached.vouchers as GstVoucher[]) {
-            if (!voucher.voucher_date) continue;
-            const month = voucher.voucher_date.slice(0, 7);
-            const current = grouped.get(month) ?? {
-              month,
-              outputCgst: 0,
-              outputSgst: 0,
-              outputIgst: 0,
-              inputCgst: 0,
-              inputSgst: 0,
-              inputIgst: 0,
-            };
-            if (voucher.voucher_type === "sales") {
-              current.outputCgst += numericValue(voucher.cgst_amount);
-              current.outputSgst += numericValue(voucher.sgst_amount);
-              current.outputIgst += numericValue(voucher.igst_amount);
-            } else if (voucher.voucher_type === "purchase") {
-              current.inputCgst += numericValue(voucher.cgst_amount);
-              current.inputSgst += numericValue(voucher.sgst_amount);
-              current.inputIgst += numericValue(voucher.igst_amount);
-            }
-            grouped.set(month, current);
-          }
-          setMonths([...grouped.values()]);
-          setVoucherCount(cached.vouchers.length);
+        const cachedVouchers = cached?.gst_vouchers?.length
+          ? cached.gst_vouchers
+          : cached?.vouchers;
+        if (!cancelled && cachedVouchers?.length) {
+          setMonths(summarizeGstMonths(cachedVouchers));
+          setVoucherCount(cachedVouchers.length);
         }
 
         const gstRows: GstVoucher[] = [];
@@ -141,38 +161,18 @@ export default function GstReportPage() {
           pageOffset += 500;
         }
         if (gstRows.length) {
-          await mergeLocalVault<GstVoucher>(profile.company_id, "vouchers", gstRows);
+          await mergeLocalVault<GstVoucher>(profile.company_id, "gst_vouchers", gstRows);
         }
 
-        const grouped = new Map<string, MonthTotals>();
-        for (const voucher of gstRows) {
-          const month = voucher.voucher_date.slice(0, 7);
-          const current = grouped.get(month) ?? {
-            month,
-            outputCgst: 0,
-            outputSgst: 0,
-            outputIgst: 0,
-            inputCgst: 0,
-            inputSgst: 0,
-            inputIgst: 0,
-          };
-          const isSales = voucher.voucher_type === "sales";
-          const isPurchase = voucher.voucher_type === "purchase";
-          if (isSales) {
-            current.outputCgst += numericValue(voucher.cgst_amount);
-            current.outputSgst += numericValue(voucher.sgst_amount);
-            current.outputIgst += numericValue(voucher.igst_amount);
-          } else if (isPurchase) {
-            current.inputCgst += numericValue(voucher.cgst_amount);
-            current.inputSgst += numericValue(voucher.sgst_amount);
-            current.inputIgst += numericValue(voucher.igst_amount);
-          }
-          grouped.set(month, current);
-        }
         if (!cancelled) {
-          setMonths([...grouped.values()]);
+          setMonths(summarizeGstMonths(gstRows));
           const rows = gstRows;
           setVoucherCount(rows.length);
+          if (rows.length >= 5000) {
+            setTruncationWarning(
+              "Showing the earliest 5,000 GST vouchers in this range. Narrow the date filter for complete GST totals.",
+            );
+          }
           setLastVerifiedAt(
             rows
               .map((row) => row.updated_at)
@@ -198,7 +198,7 @@ export default function GstReportPage() {
     return () => {
       cancelled = true;
     };
-  }, [dateRange.endDate, dateRange.startDate]);
+  }, [dateRange.endDate, dateRange.startDate, reloadVersion]);
 
   const totals = useMemo(
     () =>
@@ -278,7 +278,6 @@ export default function GstReportPage() {
             <NetworkStatusPill
               lastSyncedAt={lastVerifiedAt}
               voucherCount={voucherCount}
-              realtimeStatus="SUBSCRIBED"
               syncing={loading}
             />
           }
@@ -300,11 +299,19 @@ export default function GstReportPage() {
               onRetry={() => {
                 setError("");
                 setLoading(true);
-                setDateRange((current) => ({ ...current }));
+                setReloadVersion((version) => version + 1);
               }}
             />
           ) : (
             <>
+              {truncationWarning ? (
+                <p
+                  role="status"
+                  className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+                >
+                  {truncationWarning}
+                </p>
+              ) : null}
               <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   {dateRange.startDate} through {dateRange.endDate}
