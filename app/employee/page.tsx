@@ -16,6 +16,7 @@ import {
   notifyEmployeeCompanyChanged,
   type EmployeeWorkLogState,
 } from "@/lib/employee-work-logs";
+import { clearLocalVault } from "@/lib/cache/localVault";
 import { getSupabase } from "@/lib/supabase";
 
 type EntryStatus = "pending" | "in_progress" | "complete" | "active";
@@ -39,6 +40,13 @@ const statusStyles: Record<EntryStatus, string> = {
   active:
     "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300",
 };
+
+function statusBadgeStyle(status: string | null | undefined) {
+  if (status && status in statusStyles) {
+    return statusStyles[status as EntryStatus];
+  }
+  return statusStyles.pending;
+}
 
 export default function EmployeePage() {
   const router = useRouter();
@@ -140,8 +148,12 @@ export default function EmployeePage() {
 
   const logOutAfterTasks = useCallback(async () => {
     await closeEmployeeWorkLog();
-    const { error: signOutError } = await getSupabase().auth.signOut();
-    if (signOutError) throw new Error(signOutError.message);
+    try {
+      const { error: signOutError } = await getSupabase().auth.signOut();
+      if (signOutError) throw new Error(signOutError.message);
+    } finally {
+      await clearLocalVault();
+    }
     router.replace("/login");
     router.refresh();
   }, [router]);
@@ -232,7 +244,7 @@ export default function EmployeePage() {
                         </td>
                         <td className="px-4 py-3">
                           <span
-                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusStyles[entryStatus]}`}
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${statusBadgeStyle(entryStatus)}`}
                           >
                             {entryStatus.replace("_", " ")}
                           </span>
@@ -273,7 +285,7 @@ export default function EmployeePage() {
                           </p>
                         </div>
                         <span
-                          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium capitalize ${statusStyles[entryStatus]}`}
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium capitalize ${statusBadgeStyle(entryStatus)}`}
                         >
                           {entryStatus.replace("_", " ")}
                         </span>

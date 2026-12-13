@@ -14,14 +14,28 @@ export function LogoutButton({
   const router = useRouter();
 
   async function handleLogout() {
+    if (onBeforeLogout) {
+      try {
+        if (!(await onBeforeLogout())) return;
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? `Logout failed: ${error.message}`
+            : "Logout failed. Please try again.",
+        );
+        return;
+      }
+    }
+
     try {
-      if (onBeforeLogout && !(await onBeforeLogout())) return;
       const supabase = getSupabase();
       const { error } = await supabase.auth.signOut();
       if (error) toast.error(`Logout failed: ${error.message}`);
     } catch (error) {
       toast.error(
-        error instanceof Error ? `Logout failed: ${error.message}` : "Logout failed. Please try again.",
+        error instanceof Error
+          ? `Logout failed: ${error.message}`
+          : "Logout failed. Please try again.",
       );
     } finally {
       await clearLocalVault();
