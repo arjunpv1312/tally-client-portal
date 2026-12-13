@@ -1,8 +1,9 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { ShieldCheck } from "lucide-react";
 import { useState } from "react";
+import { SlidingPanel } from "@/components/ui/SlidingPanel";
 
 type SyncRun = {
   id?: string;
@@ -49,41 +50,35 @@ export function IntegrityBadge({ runs = [] }: { runs?: SyncRun[] }) {
         </span>
         <span className="hidden font-mono xl:inline">{prefix}</span>
       </motion.button>
-      <AnimatePresence>
-        {open ? (
-          <>
-            <motion.button
-              type="button"
-              aria-label="Close ledger verification"
-              onClick={() => setOpen(false)}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-slate-950/40"
-            />
-            <motion.aside
-              initial={{ x: "100%", opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: "100%", opacity: 0 }}
-              transition={{ type: "spring", stiffness: 380, damping: 32 }}
-              className="fixed inset-y-0 right-0 z-50 w-[min(92vw,28rem)] border-l border-finora-gold/20 bg-white p-5 shadow-2xl dark:bg-[#111722]"
-            >
-              <button type="button" onClick={() => setOpen(false)} className="float-right rounded-lg border px-3 py-2 text-sm">Close</button>
-              <h2 className="text-lg font-semibold">Ledger Verification</h2>
-              <p className="mt-3 text-sm text-slate-500">
-                {chainVerified
-                  ? "The latest SHA-256 chain link matches the preceding sync run."
-                  : "The latest SHA-256 chain link could not be verified. Check the sync history and database migration."}
-              </p>
-              <dl className="mt-5 space-y-3 text-sm">
-                <div><dt className="text-slate-500">Latest batch</dt><dd className="mt-1 break-all font-mono">{hash ?? "No signed run"}</dd></div>
-                <div><dt className="text-slate-500">Previous link</dt><dd className="mt-1 break-all font-mono">{latest?.previous_hash ?? "GENESIS"}</dd></div>
-                <div><dt className="text-slate-500">Batch speed</dt><dd className="mt-1 font-mono">{speed} vouchers/sec</dd></div>
-              </dl>
-            </motion.aside>
-          </>
-        ) : null}
-      </AnimatePresence>
+      <SlidingPanel
+        open={open}
+        title="Ledger Verification"
+        onClose={() => setOpen(false)}
+      >
+        <p className="text-sm text-slate-500">
+          {chainVerified
+            ? "The latest SHA-256 chain link matches the preceding sync run."
+            : "The latest SHA-256 chain link could not be verified. Check the sync history and database migration."}
+        </p>
+        <dl className="mt-5 space-y-3 text-sm">
+          <div>
+            <dt className="text-slate-500">Latest batch</dt>
+            <dd className="mt-1 break-all font-mono">
+              {hash ?? "No signed run"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Previous link</dt>
+            <dd className="mt-1 break-all font-mono">
+              {latest?.previous_hash ?? "GENESIS"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Batch speed</dt>
+            <dd className="mt-1 font-mono">{speed} vouchers/sec</dd>
+          </div>
+        </dl>
+      </SlidingPanel>
     </>
   );
 }
