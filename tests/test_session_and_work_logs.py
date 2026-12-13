@@ -212,6 +212,111 @@ console.log("keepalive-ok");
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("keepalive-ok", result.stdout)
 
+    def test_serial_task_queue_orders_work_log_transitions_and_recovers(self) -> None:
+        script = r"""
+const assert = require("assert");
+mockedModules.set("react", { useEffect: () => {}, useRef: () => ({}) });
+mockedModules.set("sonner", { toast: { error: () => {} } });
+mockedModules.set("@/lib/supabase", { getBrowserSupabase: () => ({}) });
+mockedModules.set("@/lib/employee-work-logs", {
+  closeEmployeeWorkLog: async () => {},
+  EMPLOYEE_COMPANY_CHANGED_EVENT: "changed",
+  getSelectedEmployeeCompanyId: () => null,
+  setActiveEmployeeWorkLog: () => {},
+  setEmployeeAccessToken: () => {},
+});
+
+const { createSerialTaskQueue } = compileTsModule(
+  path.join(process.cwd(), "components/auth/EmployeeActivityTracker.tsx")
+).exports;
+
+const enqueue = createSerialTaskQueue();
+const trace = [];
+
+const first = enqueue(async () => {
+  trace.push("start-1");
+  await new Promise((r) => setTimeout(r, 15));
+  trace.push("end-1");
+});
+const second = enqueue(async () => {
+  trace.push("start-2");
+  throw new Error("transient failure");
+}).catch(() => {});
+const third = enqueue(async () => {
+  trace.push("start-3");
+  await new Promise((r) => setTimeout(r, 5));
+  trace.push("end-3");
+});
+
+await Promise.all([first, second, third]);
+assert.deepStrictEqual(trace, ["start-1", "end-1", "start-2", "start-3", "end-3"]);
+console.log("queue-ok");
+"""
+        result = run_node_test(script)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("queue-ok", result.stdout)
+
+    def test_logout_button_aborts_cleanly_when_hook_returns_false(self) -> None:
+        script = r"""
+const assert = require("assert");
+const pushed = [];
+let signOutCalls = 0;
+let vaultClears = 0;
+
+mockedModules.set("react/jsx-runtime", {
+  jsx: (type, props) => ({ type, props }),
+  jsxs: (type, props) => ({ type, props }),
+});
+mockedModules.set("lucide-react", { LogOut: () => null });
+mockedModules.set("next/navigation", {
+  useRouter: () => ({
+    push: (href) => pushed.push(href),
+    refresh: () => pushed.push("refresh"),
+  }),
+});
+mockedModules.set("sonner", { toast: { error: () => {} } });
+mockedModules.set("@/lib/supabase", {
+  getSupabase: () => ({
+    auth: {
+      signOut: async () => {
+        signOutCalls += 1;
+        return { error: null };
+      },
+    },
+  }),
+});
+mockedModules.set("@/lib/cache/localVault", {
+  clearLocalVault: async () => {
+    vaultClears += 1;
+  },
+});
+
+const { LogoutButton } = compileTsModule(
+  path.join(process.cwd(), "components/LogoutButton.tsx")
+).exports;
+
+const cancelledEl = LogoutButton({ onBeforeLogout: async () => false });
+await cancelledEl.props.onClick();
+assert.strictEqual(signOutCalls, 0);
+assert.strictEqual(vaultClears, 0);
+assert.strictEqual(pushed.length, 0);
+
+const allowedEl = LogoutButton({});
+await allowedEl.props.onClick();
+assert.strictEqual(signOutCalls, 1);
+assert.strictEqual(vaultClears, 1);
+assert.deepStrictEqual(pushed, ["/login", "refresh"]);
+console.log("logout-hook-ok");
+"""
+        result = run_node_test(script)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("logout-hook-ok", result.stdout)
+
+    def test_employee_page_clears_vault_and_guards_status_badge(self) -> None:
+        employee_page = (ROOT / "app" / "employee" / "page.tsx").read_text(encoding="utf-8")
+        self.assertIn("clearLocalVault", employee_page)
+        self.assertIn("statusBadgeStyle", employee_page)
+
 
 if __name__ == "__main__":
     unittest.main()
