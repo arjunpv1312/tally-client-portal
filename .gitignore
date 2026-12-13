@@ -60,3 +60,6 @@ next-env.d.ts
 __pycache__/
 *.py[cod]
 .venv/
+
+# supabase temp state
+supabase/.temp/

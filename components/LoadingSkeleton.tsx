@@ -22,19 +22,6 @@ export function SpinnerRing({ className = "" }: { className?: string }) {
   );
 }
 
-export function GlassSkeleton({ className = "" }: { className?: string }) {
-  return (
-    <motion.div
-      className={`overflow-hidden rounded-xl border border-slate-200/60 bg-[#F8FAFC]/80 shadow-sm backdrop-blur-sm dark:border-[#334155] dark:bg-[#1E293B]/70 ${className}`}
-      initial={{ opacity: 0.6 }}
-      animate={{ opacity: [0.55, 0.95, 0.55] }}
-      transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-    >
-      <div className="h-full w-full bg-gradient-to-r from-transparent via-white/40 to-transparent dark:via-slate-600/20" />
-    </motion.div>
-  );
-}
-
 export function DashboardLoadingSkeleton() {
   return <DashboardContentSkeleton />;
 }
