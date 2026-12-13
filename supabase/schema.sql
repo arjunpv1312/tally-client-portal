@@ -69,6 +69,47 @@ alter table public.company_employees
 alter table public.company_employees
   add column if not exists entry_status text not null default 'pending';
 
+alter table public.company_employees
+  drop constraint if exists company_employees_user_matches_employee;
+
+alter table public.company_employees
+  add constraint company_employees_user_matches_employee
+  check (user_id = employee_id) not valid;
+
+create or replace function public.enforce_company_employee_role()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.user_id is null then
+    new.user_id := new.employee_id;
+  end if;
+  if new.user_id <> new.employee_id then
+    raise exception 'Employee assignment user_id must match employee_id.'
+      using errcode = '23514';
+  end if;
+  if not exists (
+    select 1
+    from public.profiles
+    where id = new.employee_id
+      and role = 'employee'
+  ) then
+    raise exception 'Only accounts with role employee can be assigned to companies.'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_enforce_company_employee_role
+  on public.company_employees;
+create trigger trg_enforce_company_employee_role
+  before insert or update on public.company_employees
+  for each row
+  execute function public.enforce_company_employee_role();
+
 create table if not exists public.employee_work_logs (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles (id) on delete cascade,
@@ -490,12 +531,6 @@ create policy "Users can read own company assignments"
   using (
     public.is_admin()
     or employee_id = auth.uid()
-    or exists (
-      select 1
-      from public.profiles
-      where profiles.id = auth.uid()
-        and profiles.company_id = company_employees.company_id
-    )
   );
 
 drop policy if exists "Admins can manage company assignments" on public.company_employees;
@@ -539,8 +574,24 @@ create policy "Employees can update own work logs"
   on public.employee_work_logs
   for update
   to authenticated
-  using (user_id = auth.uid())
-  with check (user_id = auth.uid());
+  using (
+    user_id = auth.uid()
+    and exists (
+      select 1
+      from public.company_employees
+      where company_employees.employee_id = auth.uid()
+        and company_employees.company_id = employee_work_logs.company_id
+    )
+  )
+  with check (
+    user_id = auth.uid()
+    and exists (
+      select 1
+      from public.company_employees
+      where company_employees.employee_id = auth.uid()
+        and company_employees.company_id = employee_work_logs.company_id
+    )
+  );
 
 create or replace function public.protect_employee_work_log_update()
 returns trigger
@@ -604,7 +655,7 @@ declare
   target_employee_id uuid;
   target_company_id uuid;
 begin
-  if not public.is_admin() then
+  if auth.role() <> 'service_role' and not public.is_admin() then
     raise exception 'Administrator access required.'
       using errcode = '42501';
   end if;
@@ -631,6 +682,16 @@ begin
     set company_id = null
     where id = target_employee_id
       and company_id = target_company_id;
+
+    update public.employee_work_logs
+    set logout_time = now(),
+        total_hours = round(
+          extract(epoch from (now() - login_time)) / 3600.0,
+          2
+        )
+    where user_id = target_employee_id
+      and company_id = target_company_id
+      and logout_time is null;
   end if;
 end;
 $$;
@@ -648,28 +709,29 @@ security definer
 set search_path = public
 as $$
 begin
-  if not public.is_admin() then
+  if auth.role() <> 'service_role' and not public.is_admin() then
     raise exception 'Administrator access required.'
       using errcode = '42501';
   end if;
 
-  if p_company_id is null then
-    delete from public.company_employees
-    where employee_id = p_employee_id;
+  delete from public.company_employees
+  where employee_id = p_employee_id
+    and (p_company_id is null or company_id = p_company_id);
 
-    update public.profiles
-    set company_id = null
-    where id = p_employee_id;
-  else
-    delete from public.company_employees
-    where employee_id = p_employee_id
-      and company_id = p_company_id;
+  update public.profiles
+  set company_id = null
+  where id = p_employee_id
+    and (p_company_id is null or company_id = p_company_id);
 
-    update public.profiles
-    set company_id = null
-    where id = p_employee_id
-      and company_id = p_company_id;
-  end if;
+  update public.employee_work_logs
+  set logout_time = now(),
+      total_hours = round(
+        extract(epoch from (now() - login_time)) / 3600.0,
+        2
+      )
+  where user_id = p_employee_id
+    and logout_time is null
+    and (p_company_id is null or company_id = p_company_id);
 end;
 $$;
 

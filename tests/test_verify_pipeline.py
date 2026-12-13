@@ -224,11 +224,33 @@ console.log("role-route contract passed");
         self.assertIn("revoke_employee_assignment", schema)
         self.assertIn("revoke_employee_access", schema)
         self.assertEqual(
-            schema.count("if not public.is_admin() then"),
+            schema.count(
+                "if auth.role() <> 'service_role' and not public.is_admin() then"
+            ),
             2,
         )
+        self.assertIn("company_employees_user_matches_employee", schema)
+        self.assertIn("enforce_company_employee_role", schema)
+        self.assertIn("trg_enforce_company_employee_role", schema)
+        self.assertEqual(schema.count("logout_time = now()"), 2)
         self.assertIn("revoke_employee_assignment", revoke_route)
         self.assertIn("revoke_employee_access", revoke_route)
+
+    def test_schema_hardens_assignment_and_work_log_boundaries(self) -> None:
+        root = Path(__file__).resolve().parent.parent
+        schema = (root / "supabase" / "schema.sql").read_text(encoding="utf-8")
+
+        assignment_policy = schema.split(
+            'create policy "Users can read own company assignments"', 1
+        )[1].split(";", 1)[0]
+        self.assertIn("employee_id = auth.uid()", assignment_policy)
+        self.assertNotIn("profiles.company_id", assignment_policy)
+
+        work_log_update_policy = schema.split(
+            'create policy "Employees can update own work logs"', 1
+        )[1].split(";", 1)[0]
+        self.assertIn("from public.company_employees", work_log_update_policy)
+        self.assertIn("company_employees.employee_id = auth.uid()", work_log_update_policy)
 
     def test_voucher_table_exposes_accessible_navigation(self) -> None:
         root = Path(__file__).resolve().parent.parent
