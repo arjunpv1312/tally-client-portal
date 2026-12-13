@@ -8,6 +8,7 @@ import {
   EMPLOYEE_COMPANY_CHANGED_EVENT,
   getSelectedEmployeeCompanyId,
   setActiveEmployeeWorkLog,
+  setEmployeeAccessToken,
 } from "@/lib/employee-work-logs";
 
 type AssignmentRow = {
@@ -147,6 +148,7 @@ export function EmployeeActivityTracker() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      setEmployeeAccessToken(session?.access_token ?? null);
       const nextUserId = session?.user.id ?? null;
       if (nextUserId === userIdRef.current) return;
       userIdRef.current = nextUserId;
@@ -162,6 +164,7 @@ export function EmployeeActivityTracker() {
         toast.error(`Unable to check employee session: ${error.message}`);
         return;
       }
+      setEmployeeAccessToken(data.session?.access_token ?? null);
       const nextUserId = data.session?.user.id ?? null;
       userIdRef.current = nextUserId;
       if (nextUserId) void startWorkLog(nextUserId);
@@ -169,6 +172,7 @@ export function EmployeeActivityTracker() {
 
     return () => {
       disposed = true;
+      setEmployeeAccessToken(null);
       subscription.unsubscribe();
       window.removeEventListener("pagehide", handlePageHide);
       window.removeEventListener(

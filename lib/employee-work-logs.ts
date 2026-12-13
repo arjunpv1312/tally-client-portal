@@ -7,6 +7,12 @@ const ACTIVE_COMPANY_KEY = "finora-active-company-id";
 export const EMPLOYEE_WORK_LOG_CHANGED_EVENT = "finora-work-log-changed";
 export const EMPLOYEE_COMPANY_CHANGED_EVENT = "finora-active-company-changed";
 
+let cachedAccessToken: string | null = null;
+
+export function setEmployeeAccessToken(token: string | null) {
+  cachedAccessToken = token;
+}
+
 export type EmployeeWorkLogState = {
   id: string;
   companyId: string;
@@ -77,17 +83,20 @@ export async function closeEmployeeWorkLog(keepalive = false) {
     throw new Error("The saved employee work log has an invalid login time.");
   }
   const logoutTime = new Date().toISOString();
-  const totalHours =
+  const totalHours = Math.max(
+    0,
     Math.round(((Date.parse(logoutTime) - loginTimestamp) / 3_600_000) * 100) /
-    100;
+      100,
+  );
   const supabase = getBrowserSupabase();
 
   if (keepalive) {
-    const [{ data, error: sessionError }] = await Promise.all([
-      supabase.auth.getSession(),
-    ]);
-    if (sessionError) throw new Error(sessionError.message);
-    const accessToken = data.session?.access_token;
+    let accessToken = cachedAccessToken;
+    if (!accessToken) {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw new Error(sessionError.message);
+      accessToken = data.session?.access_token ?? null;
+    }
     const apiKey =
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -111,14 +120,14 @@ export async function closeEmployeeWorkLog(keepalive = false) {
       },
       body: JSON.stringify({ logout_time: logoutTime, total_hours: totalHours }),
     });
-    const response = await request;
-    if (!response.ok) {
-      throw new Error(`Unable to close employee work log (HTTP ${response.status}).`);
-    }
     sessionStorage.removeItem(WORK_LOG_ID_KEY);
     sessionStorage.removeItem(WORK_LOG_USER_KEY);
     sessionStorage.removeItem(WORK_LOG_LOGIN_KEY);
     publishWorkLog(null);
+    const response = await request;
+    if (!response.ok) {
+      throw new Error(`Unable to close employee work log (HTTP ${response.status}).`);
+    }
     return;
   }
 

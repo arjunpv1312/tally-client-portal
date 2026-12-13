@@ -11,12 +11,38 @@ const LOGOUT_AFTER_MS = 30 * 60 * 1000;
 const ACTIVITY_THROTTLE_MS = 1000;
 const LAST_ACTIVITY_KEY = "finora_last_activity";
 
-function clearStoredAuthTokens() {
-  for (const storage of [window.localStorage, window.sessionStorage]) {
-    const authKeys = Object.keys(storage).filter(
-      (key) => key.startsWith("sb-") && key.includes("-auth-token"),
-    );
-    for (const key of authKeys) storage.removeItem(key);
+export function clearStoredAuthTokens(options?: {
+  storages?: Storage[];
+  cookieTarget?: { cookie: string };
+  isHttps?: boolean;
+}) {
+  const storages =
+    options?.storages ?? [window.localStorage, window.sessionStorage];
+  for (const storage of storages) {
+    try {
+      const authKeys = Object.keys(storage).filter(
+        (key) => key.startsWith("sb-") && key.includes("-auth-token"),
+      );
+      for (const key of authKeys) storage.removeItem(key);
+    } catch {
+      // Continue clearing remaining stores and cookies.
+    }
+  }
+
+  const cookieTarget = options?.cookieTarget ?? document;
+  if (!cookieTarget.cookie) return;
+
+  const isHttps =
+    options?.isHttps ??
+    (typeof window !== "undefined" && window.location.protocol === "https:");
+  const secureSuffix = isHttps ? "; Secure" : "";
+  const cookieNames = cookieTarget.cookie
+    .split(";")
+    .map((entry) => entry.split("=")[0]?.trim() ?? "")
+    .filter((name) => name.startsWith("sb-") && name.includes("-auth-token"));
+
+  for (const name of cookieNames) {
+    cookieTarget.cookie = `${name}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax${secureSuffix}`;
   }
 }
 
