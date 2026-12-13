@@ -80,7 +80,7 @@ assert.strictEqual(csvCell("|cmd|' /C calc'!A0"), `"'|cmd|' /C calc'!A0"`);
 assert.strictEqual(csvCell("\x00=1+1"), `"'\x00=1+1"`);
 assert.strictEqual(csvCell("\tHello"), `"'\tHello"`);
 assert.strictEqual(csvCell("\rHello"), `"'\rHello"`);
-assert.strictEqual(csvCell('Acme "Co"'), `'"Acme ""Co"""'`.slice(1, -1));
+assert.strictEqual(csvCell('Acme "Co"'), '"Acme ""Co""' + '"');
 assert.strictEqual(csvCell("1250"), `"1250"`);
 
 assert.strictEqual(sanitizeExportFilename("finora-vouchers"), "finora-vouchers");
