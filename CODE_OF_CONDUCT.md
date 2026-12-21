@@ -1,26 +1,26 @@
-# Code of Conduct
+# Contributor Covenant Code of Conduct
 
-## Our commitment
+## Our Pledge
 
-We aim to make participation in this project respectful, constructive, and
-welcoming to people with different backgrounds and levels of experience.
+We pledge to make participation in our community a harassment-free experience
+for everyone, regardless of age, body size, disability, ethnicity, gender
+identity and expression, level of experience, nationality, personal appearance,
+race, religion, or sexual identity and orientation.
 
-## Expected behavior
+## Our Standards
 
-- Be considerate, respectful, and constructive.
-- Focus criticism on ideas and code, not people.
-- Accept responsibility for mistakes and help repair their impact.
-- Protect other people's privacy. Do not post credentials, personal data, or
-  financial records.
+Be respectful and constructive. Focus criticism on ideas and code, accept
+accountability, protect privacy, and help create a safe learning environment.
+Harassment, threats, insults, unwanted sexual attention, publishing private
+information, and disruptive behavior are not acceptable.
 
-Harassment, discrimination, threats, unwanted sexual attention, and
-intentionally disruptive behavior are not acceptable.
+## Enforcement
 
-## Reporting and enforcement
+Maintainers may remove or reject contributions that violate this Code of
+Conduct. Report conduct concerns privately to the repository maintainers.
+Use [SECURITY.md](./SECURITY.md) for security reports.
 
-Report conduct concerns privately to the repository owner through GitHub.
-Please do not include security vulnerabilities in conduct reports; use the
-private process described in [SECURITY.md](./SECURITY.md). Reports will be
-reviewed as promptly and fairly as practical. Maintainers may remove
-content, restrict participation, or close contributions when necessary to
-protect the community.
+## Attribution
+
+Adapted from the Contributor Covenant, version 2.1:
+https://www.contributor-covenant.org/version/2/1/code_of_conduct/

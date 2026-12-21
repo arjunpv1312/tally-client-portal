@@ -1,33 +1,30 @@
 # Contributing
 
-Contributions and bug reports are welcome. For security-sensitive issues,
-follow [SECURITY.md](./SECURITY.md) instead of opening a public issue.
+Thank you for helping improve TallySync Portal.
 
-## Development setup
+## Local setup
 
-1. Install Node.js 20.9 or later and npm. Python 3.10+ is needed only for the
-   Tally sync worker and its tests.
-2. Follow the Supabase and local setup steps in [README.md](./README.md).
-   Use a development Supabase project and synthetic financial data.
-3. Install dependencies with `npm ci` and start the app with `npm run dev`.
+1. Install Node.js 20+ and Python 3.11+.
+2. Run `npm ci`.
+3. Copy `.env.example` to `.env.local` and configure a development Supabase project.
+4. Apply `supabase/schema.sql` to that project.
+5. Use synthetic data only; never commit live accounting records.
 
-## Before opening a pull request
+## Development standards
 
-Run the checks relevant to your change:
+- Branch from `main`.
+- Use Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, or `security:`.
+- Keep changes focused and preserve RLS, sync, local-vault, analytics, and worker behavior.
+- Document schema, environment, and migration changes.
+
+Run these checks before a pull request:
 
 ```bash
 npx tsc --noEmit
 npm run lint
 npm run build
-python -m unittest discover -s tests -p "test_*.py"
+python -m pytest -q
+npm audit --omit=dev
 ```
 
-Keep changes focused, describe user-visible behavior and any schema or
-environment changes, and include tests for changed behavior. Never commit
-credentials, customer information, or production exports. Database changes
-should update `supabase/schema.sql` and explain how to safely apply and verify
-them.
-
-By submitting a contribution, you agree that it is offered under the
-repository's Apache License 2.0, subject to any separate written agreement
-that applies.
+Never commit `.env`, `.env.local`, service-role keys, personal data, or production exports.
