@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">TallySync Portal</title>
+  <rect width="64" height="64" rx="14" fill="#0F172A"/>
+  <path d="M17 20h30l-8 8H25l-8-8Zm0 16h22l8 8H17v-8Z" fill="#6366F1"/>
+  <path d="M17 28h22v8H17z" fill="#10B981"/>
+</svg>

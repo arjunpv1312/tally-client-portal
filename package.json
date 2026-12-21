@@ -1,7 +1,16 @@
 {
-  "name": "tally-client-portal",
+  "name": "tally-sync-portal",
   "version": "0.1.0",
-  "private": true,
+  "description": "Open-source multi-tenant TallyPrime reporting portal with local-first analytics",
+  "keywords": [
+    "tallyprime",
+    "accounting",
+    "supabase",
+    "nextjs",
+    "local-first",
+    "open-source"
+  ],
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
