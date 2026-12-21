@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import Image from "next/image";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LoginForm } from "@/components/LoginForm";
+import { SITE_NAME } from "@/lib/config/site";
 
 export default function LoginPage() {
   return (
@@ -25,7 +26,7 @@ export default function LoginPage() {
           />
           <Image
             src="/logo.svg"
-            alt="TallySync Accounting & Business Solutions"
+            alt={SITE_NAME}
             width={192}
             height={192}
             priority

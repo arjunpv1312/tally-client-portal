@@ -49,11 +49,11 @@ body {
 }
 
 .dark body {
-  background: radial-gradient(circle at 50% 0%, #161f33 0%, #0b0e17 75%);
+  background: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 75%);
 }
 
 * {
-  scrollbar-color: #9e7c28 transparent;
+  scrollbar-color: #6366f1 transparent;
   scrollbar-width: thin;
 }
 
@@ -69,12 +69,12 @@ body {
 *::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
   border-radius: 9999px;
-  background: #9e7c28;
+  background: #6366f1;
   background-clip: padding-box;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background: #e5c365;
+  background: #818cf8;
   background-clip: padding-box;
 }
 

@@ -13,6 +13,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase";
 import type { LoginRoleTab } from "@/types";
+import { SITE_NAME } from "@/lib/config/site";
 
 function friendlyAuthError(message: string) {
   const lower = message.toLowerCase();
@@ -105,7 +106,7 @@ export function LoginForm() {
     >
       <div className="space-y-1 text-center">
         <h2 className="text-2xl font-semibold text-slate-900 dark:text-[#F8FAFC]">
-          Welcome to TallySync
+          Welcome to {SITE_NAME}
         </h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           Accounting &amp; Business Solutions

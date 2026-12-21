@@ -9,6 +9,7 @@ import { Menu, X } from "lucide-react";
 import { LogoutButton } from "@/components/LogoutButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CommandPalette } from "@/components/CommandPalette";
+import { SITE_NAME, SITE_SHORT_NAME } from "@/lib/config/site";
 
 export type HeaderNavItem = {
   label: string;
@@ -85,14 +86,14 @@ export function AppHeader({
         <div className="flex shrink-0 items-center gap-2.5">
           <Image
             src="/logo.svg"
-            alt="TallySync"
+            alt={SITE_NAME}
             width={48}
             height={48}
             className="h-9 w-9 rounded-lg object-cover shadow-indigo-glow sm:h-11 sm:w-11"
           />
           <div className="hidden lg:block">
             <p className="bg-gradient-to-r from-indigo-accent-dark via-indigo-accent to-indigo-accent-light bg-clip-text text-sm font-bold tracking-[0.18em] text-transparent">
-              TallySync
+              {SITE_SHORT_NAME}
             </p>
             <p className="text-[10px] tracking-wide text-slate-500 dark:text-slate-400">
               Accounting &amp; Business Solutions
