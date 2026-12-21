@@ -1,0 +1,11 @@
+# NOTICE
+
+TallySync Portal is an independent open-source application.
+
+It uses Next.js, React, Tailwind CSS, Framer Motion, Recharts, Supabase, and
+Python standard-library components. Those projects and their trademarks are
+owned by their respective maintainers and contributors.
+
+TallySync Portal is not affiliated with, endorsed by, or sponsored by Tally
+Solutions Pvt. Ltd. Tally and TallyPrime are trademarks of their respective
+owners.
