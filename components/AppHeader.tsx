@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
@@ -75,32 +75,32 @@ export function AppHeader({
   const linkClass = (active: boolean) =>
     `relative flex min-h-12 items-center rounded-xl px-3 text-sm font-medium transition-colors duration-150 active:scale-[0.98] ${
       active
-        ? "capitalize text-finora-gold-dark dark:text-finora-gold-light"
+        ? "capitalize text-indigo-accent-dark dark:text-indigo-accent-light"
         : "capitalize text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5"
     }`;
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-finora-gold/20 bg-white/85 px-3 py-2 backdrop-blur-md dark:bg-[#0B0E17]/85 sm:gap-4 sm:px-6">
+    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-indigo-accent/20 bg-white/85 px-3 py-2 backdrop-blur-md dark:bg-[#0F172A]/85 sm:gap-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-2 sm:gap-4">
         <div className="flex shrink-0 items-center gap-2.5">
           <Image
-            src="/logo.png"
-            alt="FINORA"
+            src="/logo.svg"
+            alt="TallySync"
             width={48}
             height={48}
-            className="h-9 w-9 rounded-lg object-cover shadow-gold-glow sm:h-11 sm:w-11"
+            className="h-9 w-9 rounded-lg object-cover shadow-indigo-glow sm:h-11 sm:w-11"
           />
           <div className="hidden lg:block">
-            <p className="bg-gradient-to-r from-finora-gold-dark via-finora-gold to-finora-gold-light bg-clip-text text-sm font-bold tracking-[0.18em] text-transparent">
-              FINORA
+            <p className="bg-gradient-to-r from-indigo-accent-dark via-indigo-accent to-indigo-accent-light bg-clip-text text-sm font-bold tracking-[0.18em] text-transparent">
+              TallySync
             </p>
             <p className="text-[10px] tracking-wide text-slate-500 dark:text-slate-400">
               Accounting &amp; Business Solutions
             </p>
           </div>
         </div>
-        <div className="min-w-0 border-l border-finora-gold/25 pl-2 sm:pl-4">
-          <h1 className="truncate text-base font-semibold tracking-tight text-slate-900 dark:text-[#F8F4E8] sm:text-xl">
+        <div className="min-w-0 border-l border-indigo-accent/25 pl-2 sm:pl-4">
+          <h1 className="truncate text-base font-semibold tracking-tight text-slate-900 dark:text-[#F8FAFC] sm:text-xl">
             {title}
           </h1>
           {subtitle ? (
@@ -126,7 +126,7 @@ export function AppHeader({
                 <motion.span
                   layoutId="nav-active-bg"
                   transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-finora-gold/10"
+                  className="absolute inset-0 rounded-xl bg-indigo-accent/10"
                 />
               ) : null}
               <span className="relative z-10">{item.label}</span>
@@ -145,7 +145,7 @@ export function AppHeader({
                 <motion.span
                   layoutId="nav-active-bg"
                   transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  className="absolute inset-0 rounded-xl bg-finora-gold/10"
+                  className="absolute inset-0 rounded-xl bg-indigo-accent/10"
                 />
               ) : null}
               <span className="relative z-10">{item.label}</span>
@@ -167,7 +167,7 @@ export function AppHeader({
           <div className="hidden sm:block">{contextControl}</div>
         ) : null}
         {roleLabel ? (
-          <span className="hidden rounded-full border border-finora-gold/25 bg-finora-gold/10 px-2.5 py-1 text-xs font-medium text-finora-gold-dark dark:text-finora-gold-light md:inline-flex">
+          <span className="hidden rounded-full border border-indigo-accent/25 bg-indigo-accent/10 px-2.5 py-1 text-xs font-medium text-indigo-accent-dark dark:text-indigo-accent-light md:inline-flex">
             {roleLabel}
           </span>
         ) : null}
@@ -175,7 +175,7 @@ export function AppHeader({
           <div className="hidden items-center gap-2 lg:flex">
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-finora-gold/30 bg-finora-gold/10 text-xs font-semibold text-finora-gold-dark dark:text-finora-gold"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-indigo-accent/30 bg-indigo-accent/10 text-xs font-semibold text-indigo-accent-dark dark:text-indigo-accent"
             >
               {initials(identityName)}
             </span>
@@ -201,7 +201,7 @@ export function AppHeader({
           aria-expanded={menuOpen}
           aria-controls="mobile-navigation"
           onClick={() => setMenuOpen((open) => !open)}
-          className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-finora-gold/25 text-slate-700 transition hover:bg-finora-gold/10 active:scale-95 dark:text-finora-gold-light md:hidden"
+          className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-indigo-accent/25 text-slate-700 transition hover:bg-indigo-accent/10 active:scale-95 dark:text-indigo-accent-light md:hidden"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
@@ -236,20 +236,20 @@ export function AppHeader({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: "100%" }}
               transition={{ type: "spring", stiffness: 380, damping: 32 }}
-              className="fixed inset-y-0 right-0 z-50 flex w-[min(88vw,22rem)] flex-col border-l border-finora-gold/20 bg-white/95 p-5 shadow-2xl backdrop-blur-xl transform-gpu dark:bg-finora-surface/95 md:hidden"
+              className="fixed inset-y-0 right-0 z-50 flex w-[min(88vw,22rem)] flex-col border-l border-indigo-accent/20 bg-white/95 p-5 shadow-2xl backdrop-blur-xl transform-gpu dark:bg-slate-surface/95 md:hidden"
             >
-              <div className="mb-5 flex items-center justify-between border-b border-finora-gold/15 pb-4">
+              <div className="mb-5 flex items-center justify-between border-b border-indigo-accent/15 pb-4">
                 <div className="flex items-center gap-3">
                   <Image
-                    src="/logo.png"
+                    src="/logo.svg"
                     alt=""
                     width={44}
                     height={44}
                     className="h-11 w-11 rounded-xl object-cover"
                   />
                   <div>
-                    <p className="font-semibold text-slate-900 dark:text-[#F8F4E8]">
-                      {identityName || "FINORA"}
+                    <p className="font-semibold text-slate-900 dark:text-[#F8FAFC]">
+                      {identityName || "TallySync"}
                     </p>
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                       {roleLabel || identityLabel || "Workspace"}
@@ -293,7 +293,7 @@ export function AppHeader({
               {contextControl ? (
                 <div className="mt-4">{contextControl}</div>
               ) : null}
-              <div className="mt-auto border-t border-finora-gold/15 pt-4">
+              <div className="mt-auto border-t border-indigo-accent/15 pt-4">
                 <LogoutButton onBeforeLogout={onLogoutRequest} />
               </div>
             </motion.aside>

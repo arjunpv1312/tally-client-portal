@@ -1,4 +1,4 @@
-import subprocess
+﻿import subprocess
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -280,7 +280,7 @@ console.log("role-route contract passed");
     def test_zero_residue_integrity_check_rejects_test_company(self) -> None:
         def rows_for_table(table: str, _query: dict[str, str]) -> list[dict[str, str]]:
             return (
-                [{"id": "test-company", "name": "__FINORA_E2E_TEST__"}]
+                [{"id": "test-company", "name": "__TALLYSYNC_E2E_TEST__"}]
                 if table == "companies"
                 else []
             )
@@ -368,7 +368,7 @@ console.log(JSON.stringify({workingCapital: result.workingCapital, duplicates: r
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertIn("workingCapital", completed.stdout)
     def test_test_marker_matches_e2e_and_legacy_ids(self) -> None:
-        self.assertTrue(contains_test_marker("__FINORA_E2E_TEST__ Corp"))
+        self.assertTrue(contains_test_marker("__TALLYSYNC_E2E_TEST__ Corp"))
         self.assertTrue(contains_test_marker("TEST_BATCH_001"))
         self.assertTrue(contains_test_marker("Purchase TEST 001"))
 

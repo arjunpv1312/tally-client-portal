@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -22,10 +22,10 @@ type VoucherTableProps = {
 };
 
 function displayDate(value: string | null | undefined) {
-  if (!value) return "—";
+  if (!value) return "â€”";
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isNaN(date.getTime())
-    ? "—"
+    ? "â€”"
     : new Intl.DateTimeFormat("en-IN", {
         dateStyle: "medium",
         timeZone: "UTC",
@@ -67,10 +67,10 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
   const cellPadding = compact ? "py-1.5" : "py-3";
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC] shadow-sm dark:border-white/[0.08] dark:bg-[#111722]">
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC] shadow-sm dark:border-white/[0.08] dark:bg-[#1E293B]">
       <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-4 dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div>
-          <h2 className="font-semibold text-slate-900 dark:text-[#F8F4E8]">
+          <h2 className="font-semibold text-slate-900 dark:text-[#F8FAFC]">
             Recent vouchers
           </h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -89,7 +89,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
               }}
               placeholder="Voucher or party"
               aria-label="Filter by voucher number or party name"
-              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-[#E5C365] focus:ring-2 focus:ring-[#E5C365]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
+              className="min-h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-[#6366F1] focus:ring-2 focus:ring-[#6366F1]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA] dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
             />
           </label>
           <select
@@ -99,7 +99,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
               setPage(1);
             }}
             aria-label="Filter voucher type"
-            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
+            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA] dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
           >
             <option value="all">All types</option>
             <option value="sales">Sales</option>
@@ -114,7 +114,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
               setPage(1);
             }}
             aria-label="Rows per page"
-            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
+            className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA] dark:border-white/10 dark:bg-slate-900 dark:text-slate-200"
           >
             <option value={25}>25 rows</option>
             <option value={50}>50 rows</option>
@@ -128,13 +128,13 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
               type="button"
               aria-pressed={compact}
               onClick={() => setCompact(true)}
-              className="relative min-h-9 rounded-md px-2.5 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28]"
+              className="relative min-h-9 rounded-md px-2.5 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA]"
             >
               {compact ? (
                 <motion.span
                   layoutId="voucher-density-pill"
                   transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  className="absolute inset-0 rounded-md bg-[#E5C365]"
+                  className="absolute inset-0 rounded-md bg-[#6366F1]"
                 />
               ) : null}
               <span className="relative z-10" aria-hidden={false}>Compact</span>
@@ -143,13 +143,13 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
               type="button"
               aria-pressed={!compact}
               onClick={() => setCompact(false)}
-              className="relative min-h-9 rounded-md px-2.5 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28]"
+              className="relative min-h-9 rounded-md px-2.5 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA]"
             >
               {!compact ? (
                 <motion.span
                   layoutId="voucher-density-pill"
                   transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  className="absolute inset-0 rounded-md bg-[#E5C365]"
+                  className="absolute inset-0 rounded-md bg-[#6366F1]"
                 />
               ) : null}
               <span className="relative z-10">Comfortable</span>
@@ -179,21 +179,21 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
                 {pageWindow.map((voucher) => (
                   <tr
                     key={voucher.id}
-                    className="dashboard-voucher-row border-t border-slate-100 transition-colors hover:bg-finora-gold/5 dark:border-white/[0.06] dark:hover:bg-finora-gold/5"
+                    className="dashboard-voucher-row border-t border-slate-100 transition-colors hover:bg-indigo-accent/5 dark:border-white/[0.06] dark:hover:bg-indigo-accent/5"
                   >
                     <td className={`whitespace-nowrap px-5 ${cellPadding} text-slate-600 dark:text-slate-300`}>
                       {displayDate(voucher.date ?? voucher.voucher_date)}
                     </td>
-                    <td className={`px-5 ${cellPadding} font-medium text-slate-900 dark:text-[#F8F4E8]`}>
-                      {voucher.voucher_number || "—"}
+                    <td className={`px-5 ${cellPadding} font-medium text-slate-900 dark:text-[#F8FAFC]`}>
+                      {voucher.voucher_number || "â€”"}
                     </td>
                     <td className={`px-5 ${cellPadding} capitalize text-slate-600 dark:text-slate-300`}>
                       {voucher.voucher_type}
                     </td>
                     <td className={`px-5 ${cellPadding} text-slate-600 dark:text-slate-300`}>
-                      {voucher.party_name || voucher.narration || "—"}
+                      {voucher.party_name || voucher.narration || "â€”"}
                     </td>
-                    <td className={`whitespace-nowrap px-5 ${cellPadding} text-right font-mono font-medium tabular-nums text-slate-900 dark:text-[#F8F4E8]`}>
+                    <td className={`whitespace-nowrap px-5 ${cellPadding} text-right font-mono font-medium tabular-nums text-slate-900 dark:text-[#F8FAFC]`}>
                       {formatInrCurrency(voucher.total_amount ?? voucher.amount)}
                     </td>
                   </tr>
@@ -214,15 +214,15 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
                     </p>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       {voucher.voucher_number || "No voucher number"}
-                      {" · "}
+                      {" Â· "}
                       {displayDate(voucher.date ?? voucher.voucher_date)}
                     </p>
                   </div>
-                  <p className="shrink-0 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-finora-gold-light">
+                  <p className="shrink-0 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-indigo-accent-light">
                     {formatInrCurrency(voucher.total_amount ?? voucher.amount)}
                   </p>
                 </div>
-                <span className="mt-3 inline-flex rounded-full bg-finora-gold/10 px-2.5 py-1 text-xs capitalize text-finora-gold-dark dark:text-finora-gold">
+                <span className="mt-3 inline-flex rounded-full bg-indigo-accent/10 px-2.5 py-1 text-xs capitalize text-indigo-accent-dark dark:text-indigo-accent">
                   {voucher.voucher_type}
                 </span>
               </article>
@@ -243,7 +243,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
                 disabled={page <= 1}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 aria-label="Go to previous voucher page"
-                className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10"
+                className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10"
               >
                 Previous
               </button>
@@ -257,7 +257,7 @@ export function VoucherTable({ vouchers }: VoucherTableProps) {
                   setPage((current) => Math.min(totalPages, current + 1))
                 }
                 aria-label="Go to next voucher page"
-                className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10"
+                className="min-h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10"
               >
                 Next
               </button>

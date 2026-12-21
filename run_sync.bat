@@ -1,13 +1,13 @@
-@echo off
+﻿@echo off
 setlocal
-title FINORA - Tally Sync Launcher
+title TallySync - Tally Sync Launcher
 pushd "%~dp0"
 set "SILENT=0"
 if /I "%~1"=="--silent" set "SILENT=1"
 echo [%date% %time%] Launcher started.>>"%~dp0sync_worker.log"
 
 echo ============================================================
-echo                 FINORA Tally Sync Engine
+echo                 TallySync Tally Sync Engine
 echo ============================================================
 echo.
 

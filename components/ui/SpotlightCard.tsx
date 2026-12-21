@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { MouseEvent, ReactNode } from "react";
 
@@ -26,7 +26,7 @@ export function SpotlightCard({
   return (
     <div
       onMouseMove={updatePointer}
-      className={`finora-noise-surface group relative overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC] transition-colors duration-200 hover:border-[#E5C365]/40 dark:border-white/[0.08] dark:bg-[#111722] dark:hover:border-[#E5C365]/30 ${className}`}
+      className={`tally-sync-noise-surface group relative overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC] transition-colors duration-200 hover:border-[#6366F1]/40 dark:border-white/[0.08] dark:bg-[#1E293B] dark:hover:border-[#6366F1]/30 ${className}`}
     >
       <div
         aria-hidden="true"

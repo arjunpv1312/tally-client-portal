@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -455,19 +455,19 @@ export default function DashboardPage() {
     if (!latestChartData) return [];
     return [
       {
-        label: `Sales · ${latestChartData.period}`,
+        label: `Sales Â· ${latestChartData.period}`,
         value: latestChartData.sales,
       },
       {
-        label: `Purchases · ${latestChartData.period}`,
+        label: `Purchases Â· ${latestChartData.period}`,
         value: latestChartData.purchases,
       },
       {
-        label: `Expenses · ${latestChartData.period}`,
+        label: `Expenses Â· ${latestChartData.period}`,
         value: latestChartData.totalExpenses,
       },
       {
-        label: `Net profit · ${latestChartData.period}`,
+        label: `Net profit Â· ${latestChartData.period}`,
         value: latestChartData.net_profit,
       },
     ];
@@ -685,7 +685,7 @@ export default function DashboardPage() {
                 </p>
                 <ExportButtons
                   reportTitle="Recent vouchers"
-                  filename="finora-vouchers"
+                  filename="tally-sync-vouchers"
                   rows={voucherExportRows}
                 />
               </div>
@@ -711,12 +711,12 @@ export default function DashboardPage() {
                   ].map(([label, value]) => (
                     <article
                       key={String(label)}
-                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-white/[0.08] dark:bg-[#111722]"
+                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-white/[0.08] dark:bg-[#1E293B]"
                     >
                       <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                         {label}
                       </p>
-                      <p className="mt-2 font-mono text-xl font-semibold tabular-nums text-slate-900 dark:text-[#F8F4E8]">
+                      <p className="mt-2 font-mono text-xl font-semibold tabular-nums text-slate-900 dark:text-[#F8FAFC]">
                         {formatInrCurrency(Number(value))}
                       </p>
                     </article>
@@ -724,7 +724,7 @@ export default function DashboardPage() {
                   {financialAnalytics.trends.map((trend) => (
                     <p
                       key={trend.days}
-                      className="rounded-lg border border-finora-gold/15 px-3 py-2 text-xs text-slate-500 dark:text-slate-400"
+                      className="rounded-lg border border-indigo-accent/15 px-3 py-2 text-xs text-slate-500 dark:text-slate-400"
                     >
                       {trend.days}-day net: {trend.netCashFlow.toLocaleString("en-IN")}
                     </p>
@@ -733,17 +733,17 @@ export default function DashboardPage() {
               ) : null}
 
               {forecast ? (
-                <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-sm dark:border-finora-gold/20 dark:bg-finora-surface/70 sm:p-6">
+                <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-sm dark:border-indigo-accent/20 dark:bg-slate-surface/70 sm:p-6">
                   <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
-                      <h2 className="text-lg font-semibold text-slate-900 dark:text-[#F8F4E8]">
+                      <h2 className="text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
                         30 / 60 / 90-Day Cash &amp; Tax Forecast
                       </h2>
                       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                         Deterministic Holt trend with 10% confidence bands
                       </p>
                     </div>
-                    <p className="rounded-full border border-finora-gold/25 bg-finora-gold/10 px-3 py-1 text-xs font-medium text-finora-gold-dark dark:text-finora-gold">
+                    <p className="rounded-full border border-indigo-accent/25 bg-indigo-accent/10 px-3 py-1 text-xs font-medium text-indigo-accent-dark dark:text-indigo-accent">
                       GST reserve {formatInrCurrency(forecast.gstNetLiabilityReserve.expected)}
                     </p>
                   </div>
@@ -758,8 +758,8 @@ export default function DashboardPage() {
                         <XAxis dataKey="period" tick={{ fill: "var(--foreground)", fontSize: 12 }} />
                         <YAxis tick={{ fill: "var(--foreground)", fontSize: 12 }} />
                         <Tooltip />
-                        <Line type="monotone" dataKey="Revenue" stroke="#E5C365" strokeDasharray="6 4" strokeWidth={2} dot={false} />
-                        <Line type="monotone" dataKey="Expenses" stroke="#9E7C28" strokeDasharray="6 4" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="Revenue" stroke="#6366F1" strokeDasharray="6 4" strokeWidth={2} dot={false} />
+                        <Line type="monotone" dataKey="Expenses" stroke="#4338CA" strokeDasharray="6 4" strokeWidth={2} dot={false} />
                         <Line type="monotone" dataKey="Net" stroke="#10B981" strokeWidth={2} dot={false} />
                       </LineChart>
                     </ResponsiveContainer>
@@ -816,15 +816,15 @@ export default function DashboardPage() {
                   />
                   {chartData.length ? (
                     <>
-                      <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-sm transition-all duration-300 hover:border-finora-gold/50 hover:shadow-gold-glow dark:border-finora-gold/20 dark:bg-finora-surface/70 dark:backdrop-blur-lg sm:p-6">
-                        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-[#F8F4E8]">
+                      <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-sm transition-all duration-300 hover:border-indigo-accent/50 hover:shadow-indigo-glow dark:border-indigo-accent/20 dark:bg-slate-surface/70 dark:backdrop-blur-lg sm:p-6">
+                        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
                           Net Profit Trend
                         </h2>
                         <NetProfitAreaChart data={chartData} />
                       </section>
 
-                      <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-sm transition-all duration-300 hover:border-finora-gold/50 hover:shadow-gold-glow dark:border-finora-gold/20 dark:bg-finora-surface/70 dark:backdrop-blur-lg sm:p-6">
-                        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-[#F8F4E8]">
+                      <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 shadow-sm transition-all duration-300 hover:border-indigo-accent/50 hover:shadow-indigo-glow dark:border-indigo-accent/20 dark:bg-slate-surface/70 dark:backdrop-blur-lg sm:p-6">
+                        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
                           GST Summary
                         </h2>
                         <GstSummaryBarChart data={chartData} />

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -108,7 +108,7 @@ function displayActionError(message: string, setError: (message: string) => void
 }
 
 function formatDate(value: string | null | undefined) {
-  if (!value) return "—";
+  if (!value) return "â€”";
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
     new Date(value),
   );
@@ -626,7 +626,7 @@ export default function AdminPage() {
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           className="mx-auto max-w-7xl space-y-6 px-4 py-6 transform-gpu will-change-transform sm:px-6 lg:px-8"
         >
-          <section className="rounded-2xl border border-slate-200 bg-[#0F172A] p-5 text-white shadow-lg dark:border-finora-gold/20 dark:bg-finora-surface/90 sm:p-6">
+          <section className="rounded-2xl border border-slate-200 bg-[#0F172A] p-5 text-white shadow-lg dark:border-indigo-accent/20 dark:bg-slate-surface/90 sm:p-6">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <h2 className="text-lg font-semibold">
@@ -684,11 +684,11 @@ export default function AdminPage() {
                   key={step.text}
                   className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-slate-200"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-finora-gold/15 text-finora-gold">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-accent/15 text-indigo-accent">
                     <step.icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <p>
-                    <span className="mr-1 font-semibold text-finora-gold">
+                    <span className="mr-1 font-semibold text-indigo-accent">
                       {index + 1}.
                     </span>
                     {step.text}
@@ -710,13 +710,13 @@ export default function AdminPage() {
             ].map(({ label, value, icon: Icon }) => (
               <div
                 key={label}
-                className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-finora-gold/40 hover:shadow-gold-glow active:scale-95 dark:border-finora-gold/20 dark:bg-finora-surface/70 dark:backdrop-blur-lg"
+                className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-indigo-accent/40 hover:shadow-indigo-glow active:scale-95 dark:border-indigo-accent/20 dark:bg-slate-surface/70 dark:backdrop-blur-lg"
               >
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
                     {label}
                   </p>
-                  <Icon className="h-5 w-5 text-finora-gold-dark dark:text-finora-gold" />
+                  <Icon className="h-5 w-5 text-indigo-accent-dark dark:text-indigo-accent" />
                 </div>
                 <p className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">
                   {value}
@@ -862,7 +862,7 @@ export default function AdminPage() {
                           mobileContent={companies.map((company) => (
                             <article
                               key={company.id}
-                              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-finora-gold/15 dark:bg-finora-dark/50"
+                              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-indigo-accent/15 dark:bg-slate-dark/50"
                             >
                               <button
                                 type="button"
@@ -872,7 +872,7 @@ export default function AdminPage() {
                                 <Eye className="h-3.5 w-3.5" />
                                 Inspect Dashboard
                               </button>
-                              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-finora-gold/10">
+                              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-indigo-accent/10">
                                 <span
                                   title={company.id}
                                   className="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-200"
@@ -923,10 +923,10 @@ export default function AdminPage() {
                                   )}
                                 </button>
                               </div>
-                              <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm dark:border-finora-gold/10">
+                              <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm dark:border-indigo-accent/10">
                                 <div>
                                   <dt className="text-xs text-slate-500 dark:text-slate-400">GSTIN</dt>
-                                  <dd className="mt-0.5 break-all text-slate-800 dark:text-slate-200">{company.gstin || "—"}</dd>
+                                  <dd className="mt-0.5 break-all text-slate-800 dark:text-slate-200">{company.gstin || "â€”"}</dd>
                                 </div>
                                 <div>
                                   <dt className="text-xs text-slate-500 dark:text-slate-400">Created</dt>
@@ -967,10 +967,10 @@ export default function AdminPage() {
                                 </div>
                               </td>
                               <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                                {company.gstin || "—"}
+                                {company.gstin || "â€”"}
                               </td>
                               <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                                <span className="block">{company.email || "—"}</span>
+                                <span className="block">{company.email || "â€”"}</span>
                                 {company.phone && (
                                   <span className="text-xs text-slate-400">
                                     {company.phone}
@@ -1118,11 +1118,11 @@ export default function AdminPage() {
                           mobileContent={profiles.map((profile) => (
                             <article
                               key={profile.id}
-                              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-finora-gold/15 dark:bg-finora-dark/50"
+                              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-indigo-accent/15 dark:bg-slate-dark/50"
                             >
                               <div className="flex items-start justify-between gap-3">
                                 <div className="flex min-w-0 items-center gap-3">
-                                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-finora-gold/25 bg-finora-gold/10 text-sm font-semibold text-finora-gold-dark dark:text-finora-gold">
+                                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-indigo-accent/25 bg-indigo-accent/10 text-sm font-semibold text-indigo-accent-dark dark:text-indigo-accent">
                                     {(profile.full_name || profile.email || "?")
                                       .slice(0, 1)
                                       .toUpperCase()}
@@ -1140,7 +1140,7 @@ export default function AdminPage() {
                                   {roleLabel(profile.role)}
                                 </span>
                               </div>
-                              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-finora-gold/10">
+                              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-indigo-accent/10">
                                 <span className="text-slate-500 dark:text-slate-400">Created {formatDate(profile.created_at)}</span>
                                 <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-300">
                                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
@@ -1187,7 +1187,7 @@ export default function AdminPage() {
                           {profiles.map((profile) => (
                             <tr key={profile.id} className="transition-colors hover:bg-blue-50/60 dark:hover:bg-[#0F172A]/40">
                               <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
-                                {profile.full_name || "—"}
+                                {profile.full_name || "â€”"}
                               </td>
                               <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
                                 {profile.email}
@@ -1331,7 +1331,7 @@ export default function AdminPage() {
                             return (
                               <article
                                 key={assignment.id}
-                                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-finora-gold/15 dark:bg-finora-dark/50"
+                                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-indigo-accent/15 dark:bg-slate-dark/50"
                               >
                                 <div className="space-y-2">
                                   <div>
@@ -1350,7 +1350,7 @@ export default function AdminPage() {
                                     {assignment.entry_status}
                                   </span>
                                 </div>
-                                <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-finora-gold/10">
+                                <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-indigo-accent/10">
                                   <button
                                     type="button"
                                     disabled={busy}
@@ -1483,10 +1483,10 @@ export default function AdminPage() {
                                   "Unknown company"}
                               </p>
                               <p className="mt-2 text-xs">
-                                {formatDateTime(log.login_time)} →{" "}
+                                {formatDateTime(log.login_time)} â†’{" "}
                                 {log.logout_time ? formatDateTime(log.logout_time) : "Active"}
-                                {" · "}
-                                {log.total_hours == null ? "—" : `${log.total_hours} h`}
+                                {" Â· "}
+                                {log.total_hours == null ? "â€”" : `${log.total_hours} h`}
                               </p>
                               <TaskBadges
                                 completed={taskList(log.completed_tasks || "")}
@@ -1508,7 +1508,7 @@ export default function AdminPage() {
                                   <p className="font-medium text-slate-900 dark:text-slate-100">
                                     {employee?.full_name ?? "Unknown employee"}
                                   </p>
-                                  <p className="text-xs text-slate-500">{employee?.email ?? "—"}</p>
+                                  <p className="text-xs text-slate-500">{employee?.email ?? "â€”"}</p>
                                 </td>
                                 <td className="px-4 py-3">{company?.name ?? "Unknown company"}</td>
                                 <td className="px-4 py-3 whitespace-nowrap">{formatDateTime(log.login_time)}</td>
@@ -1516,7 +1516,7 @@ export default function AdminPage() {
                                   {log.logout_time ? formatDateTime(log.logout_time) : "Active"}
                                 </td>
                                 <td className="px-4 py-3">
-                                  {log.total_hours == null ? "—" : `${log.total_hours} h`}
+                                  {log.total_hours == null ? "â€”" : `${log.total_hours} h`}
                                 </td>
                                 <td className="px-4 py-3">
                                   <TaskBadges
@@ -1610,7 +1610,7 @@ function DataTable({
         {count > 0 ? (
           mobileContent
         ) : (
-          <p className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-8 text-center text-sm text-slate-500 dark:border-finora-gold/15 dark:bg-finora-surface/70 dark:text-slate-400">
+          <p className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-8 text-center text-sm text-slate-500 dark:border-indigo-accent/15 dark:bg-slate-surface/70 dark:text-slate-400">
             {emptyText}
           </p>
         )}
@@ -1634,7 +1634,7 @@ function DirectoryError({ message }: { message?: string }) {
 
 function formatDateTime(value: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+  if (Number.isNaN(date.getTime())) return "â€”";
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState } from "react";
 
@@ -68,10 +68,10 @@ export function DateFilter({ onChange }: DateFilterProps) {
       }
     }
 
-    window.addEventListener("finora:date-preset", applyRequestedPreset);
-    const storedPreset = window.sessionStorage.getItem("finora_date_preset");
+    window.addEventListener("tally-sync:date-preset", applyRequestedPreset);
+    const storedPreset = window.sessionStorage.getItem("portal_date_preset");
     if (presets.some((item) => item.id === storedPreset)) {
-      window.sessionStorage.removeItem("finora_date_preset");
+      window.sessionStorage.removeItem("portal_date_preset");
       storedPresetTimer = window.setTimeout(
         () => choosePreset(storedPreset as Exclude<Preset, "custom">),
         0,
@@ -81,7 +81,7 @@ export function DateFilter({ onChange }: DateFilterProps) {
       if (storedPresetTimer !== undefined) {
         window.clearTimeout(storedPresetTimer);
       }
-      window.removeEventListener("finora:date-preset", applyRequestedPreset);
+      window.removeEventListener("tally-sync:date-preset", applyRequestedPreset);
     };
   }, [choosePreset]);
 
@@ -103,7 +103,7 @@ export function DateFilter({ onChange }: DateFilterProps) {
   return (
     <section
       aria-label="Filter financial data by date"
-      className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-white/[0.08] dark:bg-[#111722]"
+      className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-white/[0.08] dark:bg-[#1E293B]"
     >
       <div className="flex flex-wrap gap-2">
         {presets.map((preset) => (
@@ -114,9 +114,9 @@ export function DateFilter({ onChange }: DateFilterProps) {
             onClick={() => choosePreset(preset.id)}
             className={`min-h-10 rounded-lg border px-3 text-sm font-medium transition active:scale-[0.98] ${
               selectedPreset === preset.id
-                ? "border-[#E5C365] bg-[#E5C365] text-slate-950"
+                ? "border-[#6366F1] bg-[#6366F1] text-slate-950"
                 : "border-slate-200 text-slate-700 hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28]`}
+            } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA]`}
           >
             {preset.label}
           </button>
@@ -127,9 +127,9 @@ export function DateFilter({ onChange }: DateFilterProps) {
           onClick={() => setSelectedPreset("custom")}
           className={`min-h-10 rounded-lg border px-3 text-sm font-medium transition active:scale-[0.98] ${
             selectedPreset === "custom"
-              ? "border-[#E5C365] bg-[#E5C365] text-slate-950"
+              ? "border-[#6366F1] bg-[#6366F1] text-slate-950"
               : "border-slate-200 text-slate-700 hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-          } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28]`}
+          } focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA]`}
         >
           Custom Range
         </button>
@@ -144,7 +144,7 @@ export function DateFilter({ onChange }: DateFilterProps) {
               onChange={(event) =>
                 changeCustomRange({ ...customRange, startDate: event.target.value })
               }
-              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </label>
           <label className="grid gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -155,7 +155,7 @@ export function DateFilter({ onChange }: DateFilterProps) {
               onChange={(event) =>
                 changeCustomRange({ ...customRange, endDate: event.target.value })
               }
-              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9E7C28] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4338CA] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </label>
           {validationError ? (

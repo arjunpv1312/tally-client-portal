@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -306,7 +306,7 @@ export default function GstReportPage() {
                 </p>
                 <ExportButtons
                   reportTitle="GST summary"
-                  filename="finora-gst-summary"
+                  filename="tally-sync-gst-summary"
                   rows={exportRows}
                 />
               </div>
@@ -318,7 +318,7 @@ export default function GstReportPage() {
                 ].map(([label, value]) => (
                   <article
                     key={String(label)}
-                    className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 shadow-sm transition-colors hover:border-[#E5C365]/40 dark:border-white/[0.08] dark:bg-[#111722] dark:hover:border-[#E5C365]/30"
+                    className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 shadow-sm transition-colors hover:border-[#6366F1]/40 dark:border-white/[0.08] dark:bg-[#1E293B] dark:hover:border-[#6366F1]/30"
                   >
                     <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
                     <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
@@ -328,7 +328,7 @@ export default function GstReportPage() {
                 ))}
               </section>
 
-              <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 dark:border-white/[0.08] dark:bg-[#111722]">
+              <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 dark:border-white/[0.08] dark:bg-[#1E293B]">
                 <h2 className="font-semibold text-slate-900 dark:text-slate-100">
                   Tax component breakdown
                 </h2>
@@ -351,7 +351,7 @@ export default function GstReportPage() {
                 </div>
               </section>
 
-              <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 dark:border-white/[0.08] dark:bg-[#111722]">
+              <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 dark:border-white/[0.08] dark:bg-[#1E293B]">
                 <h2 className="font-semibold text-slate-900 dark:text-slate-100">
                   Monthly net tax liability
                 </h2>

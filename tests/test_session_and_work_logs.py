@@ -1,4 +1,4 @@
-import subprocess
+﻿import subprocess
 import unittest
 from pathlib import Path
 
@@ -190,7 +190,7 @@ assert.strictEqual(getSessionCalls, 0);
 assert.strictEqual(fetchCalls[0].init.keepalive, true);
 assert.strictEqual(fetchCalls[0].init.headers.Authorization, "Bearer cached-jwt");
 assert.strictEqual(JSON.parse(fetchCalls[0].init.body).total_hours, 0);
-assert.strictEqual(global.sessionStorage.getItem("finora-active-work-log-id"), null);
+assert.strictEqual(global.sessionStorage.getItem("portal-active-work-log-id"), null);
 
 resolveFetch();
 await pending;

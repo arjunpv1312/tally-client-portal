@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+﻿import { Skeleton } from "@/components/ui/skeleton";
 
 export function DashboardContentSkeleton() {
   return (
@@ -7,7 +7,7 @@ export function DashboardContentSkeleton() {
         {Array.from({ length: 4 }, (_, index) => (
           <section
             key={index}
-            className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#111722]"
+            className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#1E293B]"
           >
             <Skeleton className="h-4 w-24 bg-slate-200 dark:bg-white/5" />
             <Skeleton className="mt-4 h-8 w-36 bg-slate-200 dark:bg-white/5" />
@@ -20,7 +20,7 @@ export function DashboardContentSkeleton() {
         {[0, 1].map((chart) => (
           <section
             key={chart}
-            className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#111722]"
+            className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#1E293B]"
           >
             <Skeleton className="h-5 w-48" />
             <div className="mt-6 flex h-56 items-end gap-3">
@@ -36,7 +36,7 @@ export function DashboardContentSkeleton() {
         ))}
       </div>
 
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC] shadow-sm dark:border-white/[0.08] dark:bg-[#111722]">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC] shadow-sm dark:border-white/[0.08] dark:bg-[#1E293B]">
         <div className="border-b border-slate-200 p-5 dark:border-white/[0.08]">
           <Skeleton className="h-5 w-40 bg-slate-200 dark:bg-white/5" />
           <Skeleton className="mt-2 h-4 w-56 bg-slate-200 dark:bg-white/5" />

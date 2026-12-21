@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -89,13 +89,13 @@ export function CommandPalette({
             run: () => {
               if (pathname === "/dashboard") {
                 window.dispatchEvent(
-                  new CustomEvent("finora:date-preset", {
+                  new CustomEvent("tally-sync:date-preset", {
                     detail: { preset: preset.id },
                   }),
                 );
                 return;
               }
-              window.sessionStorage.setItem("finora_date_preset", preset.id);
+              window.sessionStorage.setItem("portal_date_preset", preset.id);
               router.push("/dashboard");
             },
           })),
@@ -174,7 +174,7 @@ export function CommandPalette({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open command palette"
-        className="hidden min-h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs text-slate-500 transition hover:border-[#E5C365]/50 hover:text-slate-900 active:scale-[0.98] dark:border-white/10 dark:text-slate-400 dark:hover:text-white lg:inline-flex"
+        className="hidden min-h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs text-slate-500 transition hover:border-[#6366F1]/50 hover:text-slate-900 active:scale-[0.98] dark:border-white/10 dark:text-slate-400 dark:hover:text-white lg:inline-flex"
       >
         <Search className="h-3.5 w-3.5" />
         <span>Search</span>
@@ -201,10 +201,10 @@ export function CommandPalette({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.98 }}
               transition={{ type: "spring", stiffness: 350, damping: 25 }}
-              className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 bg-[#111722] shadow-2xl"
+              className="w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 bg-[#1E293B] shadow-2xl"
             >
               <label className="flex items-center gap-3 border-b border-white/10 px-4">
-                <Search className="h-5 w-5 shrink-0 text-[#E5C365]" />
+                <Search className="h-5 w-5 shrink-0 text-[#6366F1]" />
                 <input
                   autoFocus
                   value={query}
@@ -252,7 +252,7 @@ export function CommandPalette({
                             : "hover:bg-white/[0.06] hover:text-white"
                         }`}
                       >
-                        <Icon className="h-4 w-4 text-[#E5C365]" />
+                        <Icon className="h-4 w-4 text-[#6366F1]" />
                         <span className="flex-1">{item.label}</span>
                         <span className="text-xs text-slate-500">{item.group}</span>
                       </button>
@@ -265,7 +265,7 @@ export function CommandPalette({
                 )}
               </div>
               <div className="border-t border-white/10 px-4 py-2 text-[11px] text-slate-500">
-                FINORA · Executive workspace
+                TallySync Â· Executive workspace
               </div>
             </motion.section>
           </motion.div>

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { FormEvent } from "react";
 import { Loader2, Trash2, UserPlus, UserRoundX } from "lucide-react";
@@ -202,11 +202,11 @@ export function UsersTab({
         mobileContent={profiles.map((profile) => (
           <article
             key={profile.id}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-finora-gold/15 dark:bg-finora-dark/50"
+            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-indigo-accent/15 dark:bg-slate-dark/50"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-finora-gold/25 bg-finora-gold/10 text-sm font-semibold text-finora-gold-dark dark:text-finora-gold">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-indigo-accent/25 bg-indigo-accent/10 text-sm font-semibold text-indigo-accent-dark dark:text-indigo-accent">
                   {(profile.full_name || profile.email || "?")
                     .slice(0, 1)
                     .toUpperCase()}
@@ -224,7 +224,7 @@ export function UsersTab({
                 {roleLabel(profile.role)}
               </span>
             </div>
-            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-finora-gold/10">
+            <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-indigo-accent/10">
               <span className="text-slate-500 dark:text-slate-400">
                 Created {formatAdminDate(profile.created_at)}
               </span>
@@ -251,7 +251,7 @@ export function UsersTab({
             className="transition-colors hover:bg-blue-50/60 dark:hover:bg-[#0F172A]/40"
           >
             <td className="px-4 py-3 font-medium text-slate-900 dark:text-slate-100">
-              {profile.full_name || "—"}
+              {profile.full_name || "â€”"}
             </td>
             <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
               {profile.email}

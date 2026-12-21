@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Tenant-partitioned local cache for read-through dashboard snapshots.
  * IndexedDB persists company-keyed records; memory keeps SSR and restricted
  * browser contexts usable. Call clearLocalVault on sign-out.
@@ -11,7 +11,7 @@ export type VaultSnapshot<T = unknown> = {
   lastDeltaCursor: string | null;
 };
 
-const DB_NAME = "finora-local-vault";
+const DB_NAME = "tally-sync-local-vault";
 const STORE_NAME = "company-vault";
 const memory = new Map<string, VaultSnapshot>();
 

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect } from "react";
 import { motion, useSpring, useTransform } from "framer-motion";
@@ -42,9 +42,9 @@ export function MetricCard({ label, value, delay = 0 }: MetricCardProps) {
       transition={{ type: "spring", stiffness: 350, damping: 25, delay }}
       whileTap={{ scale: 0.98 }}
     >
-      <SpotlightCard className="h-full p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-lg dark:bg-[#111722]">
+      <SpotlightCard className="h-full p-5 shadow-sm hover:-translate-y-0.5 hover:shadow-lg dark:bg-[#1E293B]">
         <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
-        <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-[#F8F4E8]">
+        <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-[#F8FAFC]">
           <AnimatedNumber value={value} format="currency" />
         </p>
       </SpotlightCard>

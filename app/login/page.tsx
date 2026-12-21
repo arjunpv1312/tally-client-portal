@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { motion } from "framer-motion";
 import Image from "next/image";
@@ -21,15 +21,15 @@ export default function LoginPage() {
         <div className="relative mb-7 flex flex-col items-center">
           <div
             aria-hidden="true"
-            className="absolute inset-3 rounded-full bg-gradient-to-tr from-[#9E7C28]/25 to-[#E5C365]/25 blur-2xl"
+            className="absolute inset-3 rounded-full bg-gradient-to-tr from-[#4338CA]/25 to-[#6366F1]/25 blur-2xl"
           />
           <Image
-            src="/logo.png"
-            alt="FINORA Accounting & Business Solutions"
+            src="/logo.svg"
+            alt="TallySync Accounting & Business Solutions"
             width={192}
             height={192}
             priority
-            className="relative h-40 w-40 rounded-[2rem] object-cover shadow-gold-glow-lg sm:h-48 sm:w-48"
+            className="relative h-40 w-40 rounded-[2rem] object-cover shadow-indigo-glow-lg sm:h-48 sm:w-48"
           />
         </div>
         <LoginForm />

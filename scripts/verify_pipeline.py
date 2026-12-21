@@ -1,5 +1,5 @@
-#!/usr/bin/env python3
-"""Isolated FINORA Supabase pipeline verification with mandatory cleanup."""
+﻿#!/usr/bin/env python3
+"""Isolated TallySync Supabase pipeline verification with mandatory cleanup."""
 
 from __future__ import annotations
 
@@ -21,9 +21,9 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parent.parent
-TEST_MARKER = "__FINORA_E2E_TEST__"
+TEST_MARKER = "__TALLYSYNC_E2E_TEST__"
 TEST_TOKEN_PATTERN = re.compile(
-    r"__FINORA_E2E_TEST__|(?:^|[^A-Z0-9])TEST(?:$|[^A-Z0-9])|"
+    r"__TALLYSYNC_E2E_TEST__|(?:^|[^A-Z0-9])TEST(?:$|[^A-Z0-9])|"
     r"TEST_BATCH_|TEST_PURCHASE_",
     re.IGNORECASE,
 )
@@ -670,7 +670,7 @@ def run_live_rls_check() -> None:
             "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required for RLS verification."
         )
 
-    marker = "__FINORA_RLS_TEST__"
+    marker = "__TALLYSYNC_RLS_TEST__"
     company_ids: list[str] = []
     employee_id = ""
     work_log_id = ""
@@ -891,7 +891,7 @@ def run_live_rls_check() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Verify the FINORA Supabase pipeline and synthetic data cleanup."
+        description="Verify the TallySync Supabase pipeline and synthetic data cleanup."
     )
     parser.add_argument(
         "--concurrency-test",

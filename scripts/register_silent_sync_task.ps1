@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $launcher = Join-Path $repoRoot "run_sync_silent.vbs"
@@ -28,13 +28,13 @@ $settings = New-ScheduledTaskSettingsSet `
     -ExecutionTimeLimit ([TimeSpan]::Zero)
 
 Register-ScheduledTask `
-    -TaskName "FINORA Silent Tally Sync" `
-    -Description "Starts the hidden FINORA TallyPrime sync daemon at the current user's logon." `
+    -TaskName "TallySync Silent Tally Sync" `
+    -Description "Starts the hidden TallySync TallyPrime sync daemon at the current user's logon." `
     -Action $action `
     -Trigger $trigger `
     -Principal $principal `
     -Settings $settings `
     -Force | Out-Null
 
-Write-Output "Registered FINORA Silent Tally Sync for $currentUser."
+Write-Output "Registered TallySync Silent Tally Sync for $currentUser."
 Write-Output "The task starts when this user signs in; keep TallyPrime open with the target company loaded."

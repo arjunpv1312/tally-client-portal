@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Synchronize TallyPrime Day Book vouchers with Supabase.
 
 The standard-library worker streams XML, deduplicates by tenant and Tally ID,
@@ -617,7 +617,7 @@ def _summary_row(
 
 
 def _sync_worker_id() -> str:
-    configured = os.environ.get("FINORA_WORKER_ID", "").strip()
+    configured = os.environ.get("TALLYSYNC_WORKER_ID", "").strip()
     if configured:
         return configured
     hostname = (
@@ -980,7 +980,7 @@ def run_sync() -> tuple[int, int]:
     except ValueError as error:
         raise SyncError("Retry count and timeout must be whole numbers.") from error
     if not 0 <= retries <= 10 or not 1 <= timeout <= 300:
-        raise SyncError("Retry count must be 0–10 and timeout must be 1–300 seconds.")
+        raise SyncError("Retry count must be 0â€“10 and timeout must be 1â€“300 seconds.")
 
     expenses = {
         name.strip()
@@ -1181,7 +1181,7 @@ def run_daemon(interval_seconds: int = SYNC_INTERVAL_SECONDS) -> int:
         atexit.register(_flush_on_exit)
         atexit_registered = True
         logger.info(
-            "FINORA sync daemon started; syncing every %d seconds.",
+            "TallySync sync daemon started; syncing every %d seconds.",
             interval_seconds,
         )
         while not stop_event.is_set():

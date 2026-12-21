@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Download, FileText } from "lucide-react";
 import { toast } from "sonner";
@@ -26,7 +26,7 @@ export function sanitizeExportFilename(filename: string) {
     .replace(/[^a-zA-Z0-9._-]+/g, "-")
     .replace(/\.{2,}/g, ".")
     .replace(/^[.-]+|[.-]+$/g, "");
-  return cleaned || "finora-export";
+  return cleaned || "tally-sync-export";
 }
 
 export function ExportButtons({
@@ -41,7 +41,7 @@ export function ExportButtons({
     }
     const columns = Object.keys(rows[0]);
     const content = [
-      ["FINORA", reportTitle].map(csvCell).join(","),
+      ["TallySync", reportTitle].map(csvCell).join(","),
       ["Generated", new Date().toLocaleString()].map(csvCell).join(","),
       "",
       columns.map(csvCell).join(","),
@@ -61,7 +61,7 @@ export function ExportButtons({
   return (
     <>
     <div className="hidden print:block">
-      <p className="text-xl font-bold tracking-[0.18em]">FINORA</p>
+      <p className="text-xl font-bold tracking-[0.18em]">TallySync</p>
       <p className="text-sm">{reportTitle}</p>
     </div>
     <div className="flex flex-wrap gap-2 print:hidden">

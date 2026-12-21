@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { FormEvent, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -101,11 +101,11 @@ export function LoginForm() {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
-      className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white/90 p-8 shadow-xl backdrop-blur-xl transition-all duration-300 hover:shadow-gold-glow dark:border-finora-gold/20 dark:bg-finora-surface/75 dark:shadow-black/30"
+      className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white/90 p-8 shadow-xl backdrop-blur-xl transition-all duration-300 hover:shadow-indigo-glow dark:border-indigo-accent/20 dark:bg-slate-surface/75 dark:shadow-black/30"
     >
       <div className="space-y-1 text-center">
-        <h2 className="text-2xl font-semibold text-slate-900 dark:text-[#F8F4E8]">
-          Welcome to FINORA
+        <h2 className="text-2xl font-semibold text-slate-900 dark:text-[#F8FAFC]">
+          Welcome to TallySync
         </h2>
         <p className="text-sm text-slate-500 dark:text-slate-400">
           Accounting &amp; Business Solutions
@@ -127,7 +127,7 @@ export function LoginForm() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none ring-finora-gold/30 transition focus:border-finora-gold-dark focus:ring-2 dark:border-finora-gold/20 dark:bg-finora-dark/70 dark:text-slate-50 dark:focus:border-finora-gold dark:focus:ring-finora-gold/30"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none ring-indigo-accent/30 transition focus:border-indigo-accent-dark focus:ring-2 dark:border-indigo-accent/20 dark:bg-slate-dark/70 dark:text-slate-50 dark:focus:border-indigo-accent dark:focus:ring-indigo-accent/30"
               placeholder="you@company.com"
             />
           </span>
@@ -145,8 +145,8 @@ export function LoginForm() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none ring-finora-gold/30 transition focus:border-finora-gold-dark focus:ring-2 dark:border-finora-gold/20 dark:bg-finora-dark/70 dark:text-slate-50 dark:focus:border-finora-gold dark:focus:ring-finora-gold/30"
-              placeholder="••••••••"
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-sm text-slate-900 outline-none ring-indigo-accent/30 transition focus:border-indigo-accent-dark focus:ring-2 dark:border-indigo-accent/20 dark:bg-slate-dark/70 dark:text-slate-50 dark:focus:border-indigo-accent dark:focus:ring-indigo-accent/30"
+              placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
             />
           </span>
         </label>
@@ -170,7 +170,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={loading}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E5C365] via-[#F5E4AA] to-[#D4AF37] py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-gold-glow active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0 disabled:hover:shadow-sm"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6366F1] via-[#F5E4AA] to-[#D4AF37] py-2.5 text-sm font-bold text-slate-950 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-indigo-glow active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0 disabled:hover:shadow-sm"
       >
         {loading ? (
           <>

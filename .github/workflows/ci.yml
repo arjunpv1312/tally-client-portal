@@ -1,4 +1,4 @@
-name: FINORA CI
+﻿name: TallySync CI
 
 on:
   push:

@@ -1,23 +1,23 @@
-<div align="center">
-  <img src="./public/logo.png" alt="FINORA Accounting & Business Solutions" width="160">
-  <h1>FINORA | Tally Client Reporting Portal</h1>
+﻿<div align="center">
+  <img src="./public/logo.svg" alt="TallySync Accounting & Business Solutions" width="160">
+  <h1>TallySync | Tally Client Reporting Portal</h1>
   <p>A role-based reporting workspace connecting desktop TallyPrime data to Supabase and Next.js.</p>
 
   <a href="https://github.com/arjunpv1312/tally-client-portal/actions/workflows/ci.yml">
     <img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/arjunpv1312/tally-client-portal/ci.yml?branch=main&style=for-the-badge&logo=github&label=CI">
   </a>
   <a href="./LICENSE">
-    <img alt="Apache License 2.0" src="https://img.shields.io/badge/License-Apache_2.0-E5C365?style=for-the-badge&logo=opensourceinitiative&logoColor=0B0E17">
+    <img alt="Apache License 2.0" src="https://img.shields.io/badge/License-Apache_2.0-6366F1?style=for-the-badge&logo=opensourceinitiative&logoColor=0F172A">
   </a>
-  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5.x-0B0E17?style=for-the-badge&logo=typescript&logoColor=E5C365">
-  <img alt="Next.js 16 App Router" src="https://img.shields.io/badge/Next.js-16_App_Router-0B0E17?style=for-the-badge&logo=nextdotjs&logoColor=E5C365">
-  <img alt="Supabase PostgreSQL and RLS" src="https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-0B0E17?style=for-the-badge&logo=supabase&logoColor=3ECF8E">
-  <img alt="Python Tally sync worker" src="https://img.shields.io/badge/Python-Tally_Sync_Worker-0B0E17?style=for-the-badge&logo=python&logoColor=3776AB">
+  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5.x-0F172A?style=for-the-badge&logo=typescript&logoColor=6366F1">
+  <img alt="Next.js 16 App Router" src="https://img.shields.io/badge/Next.js-16_App_Router-0F172A?style=for-the-badge&logo=nextdotjs&logoColor=6366F1">
+  <img alt="Supabase PostgreSQL and RLS" src="https://img.shields.io/badge/Supabase-PostgreSQL_%2B_RLS-0F172A?style=for-the-badge&logo=supabase&logoColor=3ECF8E">
+  <img alt="Python Tally sync worker" src="https://img.shields.io/badge/Python-Tally_Sync_Worker-0F172A?style=for-the-badge&logo=python&logoColor=3776AB">
 </div>
 
 > **Demo:** No hosted demo is currently configured. Use the local setup below with a development Supabase project and synthetic data.
 
-**Quick links:** [Architecture](#system-architecture) · [Security](#architecture-and-security-matrix) · [Quickstart](#quickstart) · [TallyPrime sync](#tallyprime-connection-protocol) · [Contributing](./CONTRIBUTING.md) · [Compliance notes](./COMPLIANCE.md)
+**Quick links:** [Architecture](#system-architecture) Â· [Security](#architecture-and-security-matrix) Â· [Quickstart](#quickstart) Â· [TallyPrime sync](#tallyprime-connection-protocol) Â· [Contributing](./CONTRIBUTING.md) Â· [Compliance notes](./COMPLIANCE.md)
 
 ## Executive overview
 
@@ -27,9 +27,9 @@ The web application includes administrator-managed company and account directori
 
 > The portal includes a local `tally_sync.py` worker and schema for vouchers and monthly summaries. Configure the sync environment and apply the updated schema before connecting a live TallyPrime company.
 
-### How to explain FINORA
+### How to explain TallySync
 
-**Simple version:** FINORA helps an accounting team move a client's TallyPrime
+**Simple version:** TallySync helps an accounting team move a client's TallyPrime
 vouchers into a secure online dashboard. Accountants run a small sync program
 on the computer with TallyPrime. Clients and employees then see only the
 company information their account is allowed to access.
@@ -44,7 +44,7 @@ filtered Realtime changes, and uses an IndexedDB snapshot. Forecast requests
 run through a Web Worker; the dashboard's main financial aggregation currently
 runs on the UI thread.
 
-**What it is not:** FINORA does not replace TallyPrime or create accounting
+**What it is not:** TallySync does not replace TallyPrime or create accounting
 entries. Forecasts are estimates, and dashboard figures must be reconciled to
 the company's source books before statutory or tax decisions.
 
@@ -175,12 +175,12 @@ an independent security audit or compliance certification. See
 
 | Capability | Admin | Employee | Client company |
 | --- | :---: | :---: | :---: |
-| Manage companies | Yes | — | — |
-| Create employee and client accounts | Yes | — | — |
-| Assign employees to companies | Yes | — | — |
-| View company and account directories | Yes | — | — |
-| View assigned company workspace | — | Yes | — |
-| View own company financial dashboard | — | — | Yes |
+| Manage companies | Yes | â€” | â€” |
+| Create employee and client accounts | Yes | â€” | â€” |
+| Assign employees to companies | Yes | â€” | â€” |
+| View company and account directories | Yes | â€” | â€” |
+| View assigned company workspace | â€” | Yes | â€” |
+| View own company financial dashboard | â€” | â€” | Yes |
 | Public self-registration | No | No | No |
 
 The login screen asks the user to select Admin, Employee, or Client. The selected tab is checked against the signed-in user's `profiles.role`; successful sessions are routed to `/admin`, `/employee`, or `/dashboard`. Database RLS policies remain authoritative even when a route is hidden or guarded in the UI.
@@ -231,7 +231,7 @@ The browser uses the public project URL and anon/publishable key. The service-ro
 
 1. Open the Supabase project **SQL Editor**.
 2. Run [`supabase/schema.sql`](./supabase/schema.sql). It creates profile, company, employee-assignment, employee work-log, voucher, and financial-summary structures and configures RLS policies. The migration removes the legacy gross-total summary trigger, keeps legacy `period_date` aligned with `period_start`, and recalculates existing summaries from pre-tax voucher category amounts without rewriting voucher rows.
-3. In **Authentication → Users**, create the first administrator.
+3. In **Authentication â†’ Users**, create the first administrator.
 4. Copy the new Auth user's UUID, then run the bootstrap `INSERT` at the end of `schema.sql` with that UUID, email, and an administrator display name.
 5. Sign in at `/login` using the Admin role tab.
 
@@ -257,15 +257,15 @@ npm run build
 
 ### Enable the local XML/HTTP listener
 
-1. Open TallyPrime and choose **F1: Help → Settings → Connectivity → Client/Server Configuration**.
+1. Open TallyPrime and choose **F1: Help â†’ Settings â†’ Connectivity â†’ Client/Server Configuration**.
 2. Set **Role** to **Both** or **Server** and set **Port** to **9000**.
 3. Save the settings and restart TallyPrime with the company to synchronize open.
 4. From the same computer that runs the sync, confirm the XML/HTTP service is reachable at `http://127.0.0.1:9000`.
 5. Permit the local sync process in the workstation firewall if needed. Do **not** port-forward this listener or expose it to the public internet. Menu labels can vary by TallyPrime release.
 
-### Find the FINORA company ID
+### Find the TallySync company ID
 
-In FINORA, sign in as an administrator, open **/admin → Companies**, create the client company with its legal name and GSTIN, then use **Copy ID** on that company's card. Paste the UUID into `TALLY_COMPANY_ID`; do not paste the company name into this field. The exact company name open in TallyPrime is configured separately as `TALLY_COMPANY_NAME`.
+In TallySync, sign in as an administrator, open **/admin â†’ Companies**, create the client company with its legal name and GSTIN, then use **Copy ID** on that company's card. Paste the UUID into `TALLY_COMPANY_ID`; do not paste the company name into this field. The exact company name open in TallyPrime is configured separately as `TALLY_COMPANY_NAME`.
 
 ### Configure and run `tally_sync.py`
 
@@ -275,7 +275,7 @@ Create a `.env` file next to `tally_sync.py` from [`.env.example`](./.env.exampl
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<server-only-service-role-key>
 TALLY_URL=http://127.0.0.1:9000
-TALLY_COMPANY_ID=<company-uuid-from-the-FINORA-Companies-tab>
+TALLY_COMPANY_ID=<company-uuid-from-the-TallySync-Companies-tab>
 TALLY_COMPANY_NAME=<exact-company-name-open-in-TallyPrime>
 TALLY_EXPENSE_LEDGER_NAMES=Office Rent,Professional Fees
 ```
@@ -304,10 +304,10 @@ Tally sync complete: <voucher-count> vouchers and <summary-count> monthly summar
 
 The worker exports the Day Book from `http://localhost:9000`, validates XML and dates, upserts vouchers on `(company_id, tally_voucher_id)`, then upserts monthly summaries. Network failures are retried; credentials and voucher payloads are not printed. Re-running the sync uses the database uniqueness constraints to update existing records rather than creating duplicate vouchers. Vouchers absent from an export are retained: automatic deletion is disabled because a partial or empty export cannot safely prove that source records were removed.
 
-### Verify data in FINORA
+### Verify data in TallySync
 
 1. In Supabase, verify that `vouchers` and `financial_summaries` contain rows for the configured `company_id`.
-2. Sign in to FINORA as a **Client** account whose `profiles.company_id` matches that company, then open `/dashboard`. Employee accounts use `/employee`; the client financial dashboard is for company-role accounts.
+2. Sign in to TallySync as a **Client** account whose `profiles.company_id` matches that company, then open `/dashboard`. Employee accounts use `/employee`; the client financial dashboard is for company-role accounts.
 3. Check that the metric cards, charts, and recent vouchers show the imported data. Summary values depend on the source vouchers and configured expense ledgers.
 4. Keep `/dashboard` open and run the sync again. The dashboard subscribes to Supabase Postgres Changes and refreshes when voucher or summary records change. This requires the Supabase Realtime publication/configuration to include the relevant tables.
 
@@ -334,13 +334,13 @@ The worker exports the Day Book from `http://localhost:9000`, validates XML and 
   in the UI thread. Dashboard queries are bounded date-range reads rather than
   cursor-based delta sync.
 - Holt forecasts use the historical voucher sequence with fixed smoothing
-  parameters. The displayed low/high bands are a fixed ±10% range, not a
+  parameters. The displayed low/high bands are a fixed Â±10% range, not a
   statistically calibrated prediction interval. GST reserve output is an
   estimate and must be reconciled to source books and applicable filing rules.
 
 Apply the current [`supabase/schema.sql`](./supabase/schema.sql) before relying
 on `sync_runs.payload_hash`, `previous_hash`, or `compressed_bytes`. Verify the
-latest dashboard link in **Ledger Verified • SHA-256**. If the badge reports a
+latest dashboard link in **Ledger Verified â€¢ SHA-256**. If the badge reports a
 check issue, confirm the migration is applied and that the preceding run is
 available; do not treat a green badge as a substitute for an independent audit.
 
@@ -370,18 +370,18 @@ These tests use local fixtures and do not connect to TallyPrime or Supabase. A `
 
 ## Non-Technical Setup Guide (For Business Owners & Accountants)
 
-You do not need Supabase dashboard access to find your company identifier or run an already-configured FINORA sync. An administrator must securely provision the sync computer with the Supabase service-role key; FINORA never displays or copies this privileged secret in the Admin Portal.
+You do not need Supabase dashboard access to find your company identifier or run an already-configured TallySync sync. An administrator must securely provision the sync computer with the Supabase service-role key; TallySync never displays or copies this privileged secret in the Admin Portal.
 
 ### Step 1: Get your Company ID and project settings
 
-1. Sign in to your FINORA Admin Portal (for example, `https://your-portal-domain.com/admin`).
+1. Sign in to your TallySync Admin Portal (for example, `https://your-portal-domain.com/admin`).
 2. Open the **Companies** tab.
 3. Use **Copy ID** beside your company. The full UUID is copied to your clipboard.
 4. Use **Copy Integration Endpoint** at the top of the Admin page for the public Supabase project URL. The local Tally URL is `http://127.0.0.1:9000`; the admin portal never displays the service-role secret.
 
 ### Step 2: Configure local sync
 
-1. On the computer that runs TallyPrime, open the FINORA sync project folder.
+1. On the computer that runs TallyPrime, open the TallySync sync project folder.
 2. Double-click `run_sync.bat`. On first launch, it creates `.env` from `.env.example` and opens the file.
 3. Set `SUPABASE_URL` to the copied integration endpoint and `TALLY_URL` to `http://127.0.0.1:9000`.
 4. Paste the Company ID into `TALLY_COMPANY_ID`. Existing setups using `TARGET_COMPANY_ID` continue to work.
@@ -422,60 +422,60 @@ shutdown where possible.
 
 ```text
 tally-client-portal/
-├── .github/workflows/
-│   ├── ci.yml                         # TypeScript, lint, Python tests, production build
-│   └── pylint.yml                     # Python lint workflow
-├── app/
-│   ├── admin/page.tsx                 # Company/user administration
-│   ├── api/admin/                     # Authenticated admin APIs
-│   ├── dashboard/page.tsx             # Financial dashboard, charts, forecasts
-│   ├── dashboard/gst/page.tsx         # GST report
-│   ├── employee/page.tsx              # Employee workspace and activity
-│   ├── login/                         # Login and role selection
-│   ├── globals.css                    # Theme and shared animations
-│   └── layout.tsx                     # Root providers and idle-session handling
-├── components/
-│   ├── admin/                         # Admin skeleton and company preview
-│   ├── auth/                          # Idle timer and employee activity tracker
-│   ├── dashboard/                     # Voucher ledger, filters, metrics, skeletons
-│   ├── navbar/                        # Company selector
-│   └── ui/                            # Network, integrity, motion, and export UI
-├── lib/
-│   ├── analytics/
-│   │   ├── financialEngine.ts         # O(N) aggregations and anomaly flags
-│   │   ├── forecasting.ts             # Deterministic Holt projections
-│   │   └── workerBridge.ts            # Promise-based worker RPC/fallback
-│   ├── cache/localVault.ts            # Company-keyed IndexedDB cache
-│   ├── supabase.ts                    # Browser/server Supabase clients
-│   └── ...                            # Auth, theme, and employee work-log helpers
-├── workers/analytics.worker.ts         # Off-main-thread analytics endpoint
-├── scripts/
-│   ├── register_silent_sync_task.ps1  # Register the per-user hidden daemon task
-│   ├── schedule_sync.ps1              # Windows Task Scheduler helper
-│   └── verify_pipeline.py             # Live pipeline and cleanup checks
-├── supabase/schema.sql                # Tables, indexes, triggers, and RLS
-├── tests/
-│   ├── test_tally_sync.py             # Sync/parser/transport tests
-│   └── test_verify_pipeline.py        # Analytics and verifier tests
-├── public/                            # FINORA static assets
-├── run_sync.bat                       # Interactive or silent Windows launcher
-├── run_sync_silent.vbs                # Hidden-window daemon launcher
-├── tally_sync.py                      # TallyPrime XML-to-Supabase worker
-├── .env.example                       # Safe local sync configuration template
-├── proxy.ts                            # Route/session proxy
-├── types/                              # Shared TypeScript types
-├── package.json                        # Web scripts and dependencies
-├── package-lock.json                   # Locked npm dependency graph
-├── next.config.ts                      # Next.js configuration
-├── tsconfig.json                       # TypeScript configuration
-├── eslint.config.mjs                   # ESLint configuration
-├── APP_SPEC.md                         # Product and design requirements
-├── CONTRIBUTING.md                     # Contribution workflow
-├── SECURITY.md                         # Security reporting guidance
-├── COMPLIANCE.md                       # Compliance boundaries
-├── LICENSE                             # Project license
-├── .gitignore                          # Runtime and secret exclusions
-└── README.md
+â”œâ”€â”€ .github/workflows/
+â”‚   â”œâ”€â”€ ci.yml                         # TypeScript, lint, Python tests, production build
+â”‚   â””â”€â”€ pylint.yml                     # Python lint workflow
+â”œâ”€â”€ app/
+â”‚   â”œâ”€â”€ admin/page.tsx                 # Company/user administration
+â”‚   â”œâ”€â”€ api/admin/                     # Authenticated admin APIs
+â”‚   â”œâ”€â”€ dashboard/page.tsx             # Financial dashboard, charts, forecasts
+â”‚   â”œâ”€â”€ dashboard/gst/page.tsx         # GST report
+â”‚   â”œâ”€â”€ employee/page.tsx              # Employee workspace and activity
+â”‚   â”œâ”€â”€ login/                         # Login and role selection
+â”‚   â”œâ”€â”€ globals.css                    # Theme and shared animations
+â”‚   â””â”€â”€ layout.tsx                     # Root providers and idle-session handling
+â”œâ”€â”€ components/
+â”‚   â”œâ”€â”€ admin/                         # Admin skeleton and company preview
+â”‚   â”œâ”€â”€ auth/                          # Idle timer and employee activity tracker
+â”‚   â”œâ”€â”€ dashboard/                     # Voucher ledger, filters, metrics, skeletons
+â”‚   â”œâ”€â”€ navbar/                        # Company selector
+â”‚   â””â”€â”€ ui/                            # Network, integrity, motion, and export UI
+â”œâ”€â”€ lib/
+â”‚   â”œâ”€â”€ analytics/
+â”‚   â”‚   â”œâ”€â”€ financialEngine.ts         # O(N) aggregations and anomaly flags
+â”‚   â”‚   â”œâ”€â”€ forecasting.ts             # Deterministic Holt projections
+â”‚   â”‚   â””â”€â”€ workerBridge.ts            # Promise-based worker RPC/fallback
+â”‚   â”œâ”€â”€ cache/localVault.ts            # Company-keyed IndexedDB cache
+â”‚   â”œâ”€â”€ supabase.ts                    # Browser/server Supabase clients
+â”‚   â””â”€â”€ ...                            # Auth, theme, and employee work-log helpers
+â”œâ”€â”€ workers/analytics.worker.ts         # Off-main-thread analytics endpoint
+â”œâ”€â”€ scripts/
+â”‚   â”œâ”€â”€ register_silent_sync_task.ps1  # Register the per-user hidden daemon task
+â”‚   â”œâ”€â”€ schedule_sync.ps1              # Windows Task Scheduler helper
+â”‚   â””â”€â”€ verify_pipeline.py             # Live pipeline and cleanup checks
+â”œâ”€â”€ supabase/schema.sql                # Tables, indexes, triggers, and RLS
+â”œâ”€â”€ tests/
+â”‚   â”œâ”€â”€ test_tally_sync.py             # Sync/parser/transport tests
+â”‚   â””â”€â”€ test_verify_pipeline.py        # Analytics and verifier tests
+â”œâ”€â”€ public/                            # TallySync static assets
+â”œâ”€â”€ run_sync.bat                       # Interactive or silent Windows launcher
+â”œâ”€â”€ run_sync_silent.vbs                # Hidden-window daemon launcher
+â”œâ”€â”€ tally_sync.py                      # TallyPrime XML-to-Supabase worker
+â”œâ”€â”€ .env.example                       # Safe local sync configuration template
+â”œâ”€â”€ proxy.ts                            # Route/session proxy
+â”œâ”€â”€ types/                              # Shared TypeScript types
+â”œâ”€â”€ package.json                        # Web scripts and dependencies
+â”œâ”€â”€ package-lock.json                   # Locked npm dependency graph
+â”œâ”€â”€ next.config.ts                      # Next.js configuration
+â”œâ”€â”€ tsconfig.json                       # TypeScript configuration
+â”œâ”€â”€ eslint.config.mjs                   # ESLint configuration
+â”œâ”€â”€ APP_SPEC.md                         # Product and design requirements
+â”œâ”€â”€ CONTRIBUTING.md                     # Contribution workflow
+â”œâ”€â”€ SECURITY.md                         # Security reporting guidance
+â”œâ”€â”€ COMPLIANCE.md                       # Compliance boundaries
+â”œâ”€â”€ LICENSE                             # Project license
+â”œâ”€â”€ .gitignore                          # Runtime and secret exclusions
+â””â”€â”€ README.md
 ```
 
 `...` above indicates grouped files, not a literal tracked file.

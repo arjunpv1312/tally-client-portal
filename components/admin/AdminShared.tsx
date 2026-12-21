@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+﻿import type { ReactNode } from "react";
 
 export function AdminDataTable({
   title,
@@ -58,7 +58,7 @@ export function AdminDataTable({
         {count > 0 ? (
           mobileContent
         ) : (
-          <p className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-8 text-center text-sm text-slate-500 dark:border-finora-gold/15 dark:bg-finora-surface/70 dark:text-slate-400">
+          <p className="rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 py-8 text-center text-sm text-slate-500 dark:border-indigo-accent/15 dark:bg-slate-surface/70 dark:text-slate-400">
             {emptyText}
           </p>
         )}

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { motion } from "framer-motion";
 import { Loader2, RefreshCw, WifiOff } from "lucide-react";
@@ -42,7 +42,7 @@ export function NetworkErrorState({
       >
         <WifiOff className="h-6 w-6" />
       </motion.div>
-      <h2 className="mt-4 text-lg font-semibold text-slate-900 dark:text-[#F8F4E8]">
+      <h2 className="mt-4 text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
         {title}
       </h2>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600 dark:text-slate-300">
@@ -53,7 +53,7 @@ export function NetworkErrorState({
         whileTap={{ scale: 0.96 }}
         onClick={() => void retry()}
         disabled={retrying}
-        className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#E5C365] px-4 text-sm font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-70"
+        className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#6366F1] px-4 text-sm font-semibold text-slate-950 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {retrying ? (
           <Loader2 className="h-4 w-4 animate-spin" />

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { FormEvent } from "react";
 import { Copy, Eye, Loader2, Plus, Trash2 } from "lucide-react";
@@ -105,7 +105,7 @@ export function CompaniesTab({
           return (
             <article
               key={company.id}
-              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-finora-gold/15 dark:bg-finora-dark/50"
+              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-indigo-accent/15 dark:bg-slate-dark/50"
             >
               <button
                 type="button"
@@ -115,7 +115,7 @@ export function CompaniesTab({
                 <Eye className="h-3.5 w-3.5" />
                 Inspect Dashboard
               </button>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-finora-gold/10">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-indigo-accent/10">
                 <span
                   title={company.id}
                   className="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-200"
@@ -161,11 +161,11 @@ export function CompaniesTab({
                   )}
                 </button>
               </div>
-              <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm dark:border-finora-gold/10">
+              <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm dark:border-indigo-accent/10">
                 <div>
                   <dt className="text-xs text-slate-500 dark:text-slate-400">GSTIN</dt>
                   <dd className="mt-0.5 break-all text-slate-800 dark:text-slate-200">
-                    {company.gstin || "—"}
+                    {company.gstin || "â€”"}
                   </dd>
                 </div>
                 <div>
@@ -210,10 +210,10 @@ export function CompaniesTab({
                 </div>
               </td>
               <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                {company.gstin || "—"}
+                {company.gstin || "â€”"}
               </td>
               <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                <span className="block">{company.email || "—"}</span>
+                <span className="block">{company.email || "â€”"}</span>
                 {company.phone && (
                   <span className="text-xs text-slate-400">{company.phone}</span>
                 )}

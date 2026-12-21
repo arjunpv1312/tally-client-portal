@@ -1,11 +1,11 @@
-import { getBrowserSupabase } from "@/lib/supabase";
+﻿import { getBrowserSupabase } from "@/lib/supabase";
 
-const WORK_LOG_ID_KEY = "finora-active-work-log-id";
-const WORK_LOG_USER_KEY = "finora-active-work-log-user-id";
-const WORK_LOG_LOGIN_KEY = "finora-active-work-log-login-time";
-const ACTIVE_COMPANY_KEY = "finora-active-company-id";
-export const EMPLOYEE_WORK_LOG_CHANGED_EVENT = "finora-work-log-changed";
-export const EMPLOYEE_COMPANY_CHANGED_EVENT = "finora-active-company-changed";
+const WORK_LOG_ID_KEY = "portal-active-work-log-id";
+const WORK_LOG_USER_KEY = "portal-active-work-log-user-id";
+const WORK_LOG_LOGIN_KEY = "portal-active-work-log-login-time";
+const ACTIVE_COMPANY_KEY = "portal-active-company-id";
+export const EMPLOYEE_WORK_LOG_CHANGED_EVENT = "tally-sync-work-log-changed";
+export const EMPLOYEE_COMPANY_CHANGED_EVENT = "portal-active-company-changed";
 
 let cachedAccessToken: string | null = null;
 

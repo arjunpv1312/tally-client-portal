@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -166,7 +166,7 @@ export default function EmployeePage() {
 
   return (
     <AuthGuard allow="employee">
-      <div className="min-h-screen bg-white dark:bg-finora-dark">
+      <div className="min-h-screen bg-white dark:bg-slate-dark">
         <AppHeader
           title="Accountant Workspace"
           subtitle="Companies assigned to you and entry status"
@@ -211,7 +211,7 @@ export default function EmployeePage() {
             {loading ? (
               <div className="flex min-h-48 items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
                 <SpinnerRing className="h-6 w-6" />
-                <span className="text-sm">Loading assigned companies…</span>
+                <span className="text-sm">Loading assigned companiesâ€¦</span>
               </div>
             ) : error ? (
               <p role="alert" className="p-6 text-sm text-rose-700 dark:text-rose-300">
@@ -240,7 +240,7 @@ export default function EmployeePage() {
                           {row.company?.name ?? "Company unavailable"}
                         </td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
-                          {row.company?.gstin || "—"}
+                          {row.company?.gstin || "â€”"}
                         </td>
                         <td className="px-4 py-3">
                           <span
@@ -273,7 +273,7 @@ export default function EmployeePage() {
                   return (
                     <article
                       key={row.id}
-                      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-finora-gold/15 dark:bg-finora-dark/50"
+                      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-indigo-accent/15 dark:bg-slate-dark/50"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   Area,
@@ -53,8 +53,8 @@ export function NetProfitAreaChart({ data }: FinancialChartsProps) {
         <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="profitFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#E5C365" stopOpacity={0.35} />
-              <stop offset="95%" stopColor="#E5C365" stopOpacity={0} />
+              <stop offset="5%" stopColor="#6366F1" stopOpacity={0.35} />
+              <stop offset="95%" stopColor="#6366F1" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
@@ -65,7 +65,7 @@ export function NetProfitAreaChart({ data }: FinancialChartsProps) {
             type="monotone"
             dataKey="net_profit"
             name="Net Profit"
-            stroke="#E5C365"
+            stroke="#6366F1"
             fill="url(#profitFill)"
             strokeWidth={2}
           />
@@ -96,8 +96,8 @@ export function GstSummaryBarChart({ data }: FinancialChartsProps) {
           <YAxis tick={axisTick} />
           <Tooltip contentStyle={{ ...chartTooltipStyle, fontSize: isMobile ? 11 : 13 }} />
           <Legend wrapperStyle={{ fontSize: isMobile ? 11 : 13 }} />
-          <Bar dataKey="GST Payable" fill="#E5C365" radius={[6, 6, 0, 0]} />
-          <Bar dataKey="GST Input" fill="#9E7C28" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="GST Payable" fill="#6366F1" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="GST Input" fill="#4338CA" radius={[6, 6, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

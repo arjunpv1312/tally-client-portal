@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   Bar,
@@ -122,7 +122,7 @@ export function FinancialVisualizations({
 }: FinancialVisualizationsProps) {
   const totals = aggregateVoucherTotals(vouchers);
   const distribution = [
-    { name: "Sales", value: totals.sales, color: "#E5C365" },
+    { name: "Sales", value: totals.sales, color: "#6366F1" },
     { name: "Purchases", value: totals.purchases, color: "#10B981" },
     { name: "Expenses", value: totals.expenses, color: "#64748B" },
   ];
@@ -142,7 +142,7 @@ export function FinancialVisualizations({
   return (
     <div className="grid gap-5 xl:grid-cols-2">
       <SpotlightCard className="p-4 shadow-sm sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-[#F8F4E8]">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
           Voucher Distribution
         </h2>
         <div className="h-[280px] w-full">
@@ -174,7 +174,7 @@ export function FinancialVisualizations({
       </SpotlightCard>
 
       <SpotlightCard className="p-4 shadow-sm sm:p-6">
-        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-[#F8F4E8]">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
           Monthly Revenue &amp; Expenses
         </h2>
         <div className="h-[280px] w-full">
@@ -185,7 +185,7 @@ export function FinancialVisualizations({
               <YAxis tick={{ fill: "var(--foreground)", fontSize: 11 }} />
               <Tooltip contentStyle={chartTooltipStyle} />
               <Legend />
-              <Bar dataKey="sales" name="Sales" fill="#E5C365" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="sales" name="Sales" fill="#6366F1" radius={[4, 4, 0, 0]} />
               <Bar dataKey="purchases" name="Purchases" fill="#10B981" radius={[4, 4, 0, 0]} />
               <Bar dataKey="expenses" name="Expenses" fill="#64748B" radius={[4, 4, 0, 0]} />
             </BarChart>
@@ -194,7 +194,7 @@ export function FinancialVisualizations({
       </SpotlightCard>
 
       <SpotlightCard className="p-4 shadow-sm sm:p-6 xl:col-span-2">
-        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-[#F8F4E8]">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-[#F8FAFC]">
           Top Customers &amp; Vendors
         </h2>
         {parties.length ? (
@@ -217,7 +217,7 @@ export function FinancialVisualizations({
                   tick={{ fill: "var(--foreground)", fontSize: 11 }}
                 />
                 <Tooltip contentStyle={chartTooltipStyle} />
-                <Bar dataKey="amount" name="Voucher Amount" fill="#E5C365" radius={[0, 5, 5, 0]} />
+                <Bar dataKey="amount" name="Voucher Amount" fill="#6366F1" radius={[0, 5, 5, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

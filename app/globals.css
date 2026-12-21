@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -93,7 +93,7 @@ body {
   contain-intrinsic-size: auto 3.5rem;
 }
 
-.finora-shimmer {
+.tally-sync-shimmer {
   position: relative;
   overflow: hidden;
   background-image: linear-gradient(
@@ -103,10 +103,10 @@ body {
     rgba(15, 23, 42, 0.06) 80%
   );
   background-size: 220% 100%;
-  animation: finora-shimmer 1.35s ease-in-out infinite;
+  animation: tally-sync-shimmer 1.35s ease-in-out infinite;
 }
 
-.dark .finora-shimmer {
+.dark .tally-sync-shimmer {
   background-image: linear-gradient(
     100deg,
     rgba(255, 255, 255, 0.025) 20%,
@@ -115,7 +115,7 @@ body {
   );
 }
 
-@keyframes finora-shimmer {
+@keyframes tally-sync-shimmer {
   0% {
     background-position: 200% 0;
   }
@@ -124,7 +124,7 @@ body {
   }
 }
 
-.finora-noise-surface::after {
+.tally-sync-noise-surface::after {
   position: absolute;
   z-index: 1;
   inset: 0;

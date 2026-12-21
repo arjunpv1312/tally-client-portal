@@ -1,4 +1,4 @@
-import subprocess
+﻿import subprocess
 import unittest
 from pathlib import Path
 
@@ -83,9 +83,9 @@ assert.strictEqual(csvCell("\rHello"), `"'\rHello"`);
 assert.strictEqual(csvCell('Acme "Co"'), '"Acme ""Co""' + '"');
 assert.strictEqual(csvCell("1250"), `"1250"`);
 
-assert.strictEqual(sanitizeExportFilename("finora-vouchers"), "finora-vouchers");
+assert.strictEqual(sanitizeExportFilename("tally-sync-vouchers"), "tally-sync-vouchers");
 assert.strictEqual(sanitizeExportFilename("../../evil/report.csv"), "evil-report");
-assert.strictEqual(sanitizeExportFilename("..."), "finora-export");
+assert.strictEqual(sanitizeExportFilename("..."), "tally-sync-export");
 console.log("csv-ok");
 """
         result = run_node_test(script)

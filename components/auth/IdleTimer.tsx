@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { clearLocalVault } from "@/lib/cache/localVault";
 const WARNING_AFTER_MS = 25 * 60 * 1000;
 const LOGOUT_AFTER_MS = 30 * 60 * 1000;
 const ACTIVITY_THROTTLE_MS = 1000;
-const LAST_ACTIVITY_KEY = "finora_last_activity";
+const LAST_ACTIVITY_KEY = "portal_last_activity";
 
 export function clearStoredAuthTokens(options?: {
   storages?: Storage[];

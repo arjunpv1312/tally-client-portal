@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
@@ -61,10 +61,10 @@ export function NetworkStatusPill({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden bg-[#E5C365]/20"
+          className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-0.5 overflow-hidden bg-[#6366F1]/20"
         >
           <motion.div
-            className="h-full w-1/3 bg-[#E5C365] shadow-[0_0_10px_rgba(229,195,101,0.75)]"
+            className="h-full w-1/3 bg-[#6366F1] shadow-[0_0_10px_rgba(229,195,101,0.75)]"
             animate={{ x: ["-100%", "400%"] }}
             transition={{ duration: 1.25, repeat: Infinity, ease: "easeInOut" }}
           />
@@ -76,7 +76,7 @@ export function NetworkStatusPill({
           reconnecting
             ? "inline-flex min-h-9 items-center rounded-full border border-amber-300/70 bg-amber-50 px-3 text-xs font-medium text-amber-800 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-300"
             : slow
-              ? "inline-flex min-h-9 items-center rounded-full border border-[#E5C365]/50 bg-[#E5C365]/10 px-3 text-xs font-medium text-amber-900 dark:text-[#E5C365]"
+              ? "inline-flex min-h-9 items-center rounded-full border border-[#6366F1]/50 bg-[#6366F1]/10 px-3 text-xs font-medium text-amber-900 dark:text-[#6366F1]"
               : "inline-flex min-h-9 items-center rounded-full border border-emerald-300/60 bg-emerald-50 px-3 text-xs font-medium text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-300"
         }
       >
@@ -94,7 +94,7 @@ export function NetworkStatusPill({
             transition={{ duration: 1.1, repeat: slow ? Infinity : 0 }}
             className={
               slow
-                ? "mr-2 h-2 w-2 rounded-full bg-[#E5C365]"
+                ? "mr-2 h-2 w-2 rounded-full bg-[#6366F1]"
                 : "mr-2 h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.55)]"
             }
           />
@@ -104,7 +104,7 @@ export function NetworkStatusPill({
           : slow
             ? "Syncing"
             : voucherCount > 0
-              ? `Last Synced${formatTimestamp(lastSyncedAt) ? ` • ${formatTimestamp(lastSyncedAt)}` : ""}`
+              ? `Last Synced${formatTimestamp(lastSyncedAt) ? ` â€¢ ${formatTimestamp(lastSyncedAt)}` : ""}`
               : "No vouchers synced"}
       </span>
     </>

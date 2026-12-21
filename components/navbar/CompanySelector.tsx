@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { motion } from "framer-motion";
 import { readLocalVault } from "@/lib/cache/localVault";
@@ -48,7 +48,7 @@ export function CompanySelector({
               <motion.span
                 layoutId="company-switcher-active"
                 transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                className="absolute inset-0 rounded-lg bg-[#E5C365]"
+                className="absolute inset-0 rounded-lg bg-[#6366F1]"
               />
             ) : null}
             <span className="relative z-10 max-w-28 truncate">

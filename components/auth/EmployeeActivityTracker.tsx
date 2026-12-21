@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -150,8 +150,8 @@ export function EmployeeActivityTracker() {
     }
 
     function getStoredLog(userId: string) {
-      const id = sessionStorage.getItem("finora-active-work-log-id");
-      const storedUserId = sessionStorage.getItem("finora-active-work-log-user-id");
+      const id = sessionStorage.getItem("portal-active-work-log-id");
+      const storedUserId = sessionStorage.getItem("portal-active-work-log-user-id");
       return { data: id && storedUserId === userId ? id : null };
     }
 

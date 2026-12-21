@@ -1,6 +1,6 @@
-# Data Protection and Compliance Notes
+﻿# Data Protection and Compliance Notes
 
-This document describes design considerations for deployments of the FINORA
+This document describes design considerations for deployments of the TallySync
 Tally Client Reporting Portal. It is not legal advice, a compliance
 certification, or a claim that the software by itself satisfies any law or
 regulation. The organization operating a deployment is responsible for

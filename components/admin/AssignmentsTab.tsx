@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { FormEvent } from "react";
 import { Loader2, Plus, Trash2, UserRoundX } from "lucide-react";
@@ -175,7 +175,7 @@ export function AssignmentsTab({
           return (
             <article
               key={assignment.id}
-              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-finora-gold/15 dark:bg-finora-dark/50"
+              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/40 hover:shadow-lg active:translate-y-0 dark:border-indigo-accent/15 dark:bg-slate-dark/50"
             >
               <div className="space-y-2">
                 <div>
@@ -198,7 +198,7 @@ export function AssignmentsTab({
                   {assignment.entry_status.replace("_", " ")}
                 </span>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-finora-gold/10">
+              <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-indigo-accent/10">
                 <AssignmentActions
                   assignment={assignment}
                   employee={employee}
